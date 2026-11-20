@@ -1,0 +1,19 @@
+{{-- Campos del modal. $prefijo es "crear" o "editar"; los errores solo se muestran en el modal que se envio. --}}
+@php
+    $mostrarErrores = old('modal') == $prefijo;
+@endphp
+
+<div class="form-group mb-0">
+    <label for="{{ $prefijo }}_nombre">Nombre (*)</label>
+    <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-building"></i></span>
+        <input type="text" name="nombre" id="{{ $prefijo }}_nombre"
+            class="form-control {{ $mostrarErrores && $errors->has('nombre') ? 'is-invalid' : '' }}"
+            value="{{ $mostrarErrores ? old('nombre') : '' }}" placeholder="Ej: Laboratorio Chile">
+    </div>
+    @if ($mostrarErrores)
+        @error('nombre')
+            <small class="text-danger">{{ $message }}</small>
+        @enderror
+    @endif
+</div>

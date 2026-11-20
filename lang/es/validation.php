@@ -156,6 +156,13 @@ return [
     'url'                    => 'El campo :attribute debe ser una URL válida.',
     'uuid'                   => 'El campo :attribute debe ser un UUID válido.',
     'attributes'             => [
+        // Campos propios del sistema
+        'rut'                      => 'RUT',
+        'razon_social'             => 'razón social',
+        'descripcion'              => 'descripción',
+        'telefono'                 => 'teléfono',
+        'direccion'                => 'dirección',
+
         'address'                  => 'dirección',
         'affiliate_url'            => 'URL de afiliado',
         'age'                      => 'edad',

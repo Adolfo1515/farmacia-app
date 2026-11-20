@@ -40,5 +40,13 @@ class DatabaseSeeder extends Seeder
                 'estado' => true,
             ]);
         }
+
+        // Datos de ejemplo del Sprint 2
+        $this->call([
+            CategoriaSeeder::class,
+            LaboratorioSeeder::class,
+            ProveedorSeeder::class,
+            ClienteSeeder::class,
+        ]);
     }
 }

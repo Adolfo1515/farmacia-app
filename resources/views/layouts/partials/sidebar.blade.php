@@ -9,6 +9,38 @@
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],
         [
+            'titulo' => 'Mantenedores',
+            'roles' => ['admin', 'vendedor', 'bodega'],
+        ],
+        [
+            'nombre' => 'Familias terapéuticas',
+            'icono' => 'bi bi-tags-fill',
+            'ruta' => route('categorias.index'),
+            'activo' => request()->routeIs('categorias.*'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
+            'nombre' => 'Laboratorios',
+            'icono' => 'bi bi-building',
+            'ruta' => route('laboratorios.index'),
+            'activo' => request()->routeIs('laboratorios.*'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
+            'nombre' => 'Proveedores',
+            'icono' => 'bi bi-truck',
+            'ruta' => route('proveedores.index'),
+            'activo' => request()->routeIs('proveedores.*'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
+            'nombre' => 'Clientes',
+            'icono' => 'bi bi-person-vcard',
+            'ruta' => route('clientes.index'),
+            'activo' => request()->routeIs('clientes.*'),
+            'roles' => ['admin', 'vendedor'],
+        ],
+        [
             'titulo' => 'Administración',
             'roles' => ['admin'],
         ],

@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\BitacoraController;
+use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,4 +40,35 @@ Route::middleware(['auth', 'rol:admin'])->group(function () {
         ->name('usuarios.estado');
 
     Route::get('bitacora', [BitacoraController::class, 'index'])->name('bitacora.index');
+});
+
+// Administrador y bodeguero: familias, laboratorios y proveedores
+Route::middleware(['auth', 'rol:admin,bodega'])->group(function () {
+    Route::resource('categorias', CategoriaController::class)
+        ->only(['index', 'store', 'update']);
+
+    Route::patch('categorias/{categoria}/estado', [CategoriaController::class, 'estado'])
+        ->name('categorias.estado');
+
+    Route::resource('laboratorios', LaboratorioController::class)
+        ->only(['index', 'store', 'update']);
+
+    Route::patch('laboratorios/{laboratorio}/estado', [LaboratorioController::class, 'estado'])
+        ->name('laboratorios.estado');
+
+    Route::resource('proveedores', ProveedorController::class)
+        ->parameters(['proveedores' => 'proveedor'])
+        ->except(['show', 'destroy']);
+
+    Route::patch('proveedores/{proveedor}/estado', [ProveedorController::class, 'estado'])
+        ->name('proveedores.estado');
+});
+
+// Administrador y vendedor: clientes
+Route::middleware(['auth', 'rol:admin,vendedor'])->group(function () {
+    Route::resource('clientes', ClienteController::class)
+        ->except(['show', 'destroy']);
+
+    Route::patch('clientes/{cliente}/estado', [ClienteController::class, 'estado'])
+        ->name('clientes.estado');
 });
