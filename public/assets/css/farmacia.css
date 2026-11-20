@@ -1,0 +1,66 @@
+/* Ajustes propios sobre Mazer (tomados del layout de farmacia) */
+
+.input-group .input-group-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 46px;
+}
+
+.input-group .input-group-text i {
+    line-height: 1;
+}
+
+/* Logo: ocupa el ancho disponible sin deformarse */
+.logo-farmacia img,
+.sidebar-wrapper .sidebar-header .logo img,
+html[data-bs-theme=dark] .sidebar-wrapper .sidebar-header .logo img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+}
+
+/* En modo oscuro el logo va sobre un recuadro blanco */
+html[data-bs-theme=dark] .logo-farmacia,
+html[data-bs-theme=dark] .sidebar-wrapper .sidebar-header .logo {
+    background-color: #fff;
+    border-radius: .5rem;
+    padding: .5rem .75rem;
+}
+
+/* Interruptor claro/oscuro: el encabezado de Mazer usa font-size 2rem, se baja al tamano del original */
+.sidebar-wrapper .theme-toggle {
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.sidebar-wrapper .theme-toggle .form-check {
+    min-height: 0;
+    margin-bottom: 0;
+    font-size: 1rem;
+}
+
+.sidebar-wrapper .theme-toggle .form-check-input {
+    margin-top: 0;
+    cursor: pointer;
+}
+
+.sidebar-wrapper .sidebar-toggler {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+/* Login centrado, sin la imagen de la columna derecha de la plantilla */
+.logo-login {
+    max-width: 260px;
+}
+
+#auth #auth-left .auth-title {
+    font-size: 2.25rem;
+}
+
+#auth #auth-left .auth-subtitle {
+    font-size: 1.1rem;
+    line-height: 1.6rem;
+}

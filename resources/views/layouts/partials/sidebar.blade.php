@@ -1,0 +1,83 @@
+@php
+    // Menu segun rol. Cada opcion indica que roles la ven.
+    $menu = [
+        [
+            'nombre' => 'Inicio',
+            'icono' => 'bi bi-grid-fill',
+            'ruta' => route('panel'),
+            'activo' => request()->routeIs('panel'),
+            'roles' => ['admin', 'vendedor', 'bodega'],
+        ],
+        [
+            'titulo' => 'Administración',
+            'roles' => ['admin'],
+        ],
+        [
+            'nombre' => 'Usuarios',
+            'icono' => 'bi bi-people-fill',
+            'ruta' => route('usuarios.index'),
+            'activo' => request()->routeIs('usuarios.*'),
+            'roles' => ['admin'],
+        ],
+        [
+            'nombre' => 'Bitácora',
+            'icono' => 'bi bi-journal-text',
+            'ruta' => route('bitacora.index'),
+            'activo' => request()->routeIs('bitacora.*'),
+            'roles' => ['admin'],
+        ],
+    ];
+@endphp
+
+<div id="sidebar">
+    <div class="sidebar-wrapper active">
+        <div class="sidebar-header position-relative">
+            <div class="logo">
+                <a href="{{ route('panel') }}">
+                    <img src="{{ asset('img/logo.png') }}" alt="{{ config('farmacia.nombre') }}">
+                </a>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <div class="theme-toggle d-flex gap-2 align-items-center">
+                    <i class="bi bi-sun"></i>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input me-0" type="checkbox" id="toggle-dark" title="Modo oscuro">
+                        <label class="form-check-label"></label>
+                    </div>
+                    <i class="bi bi-moon"></i>
+                </div>
+                <div class="sidebar-toggler x">
+                    <a href="#" class="sidebar-hide d-xl-none d-block"><i class="bi bi-x bi-middle"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-menu">
+            <ul class="menu">
+                @foreach ($menu as $opcion)
+                    @if (in_array(auth()->user()->rol, $opcion['roles']))
+                        @isset($opcion['titulo'])
+                            <li class="sidebar-title">{{ $opcion['titulo'] }}</li>
+                        @else
+                            <li class="sidebar-item {{ $opcion['activo'] ? 'active' : '' }}">
+                                <a href="{{ $opcion['ruta'] }}" class="sidebar-link">
+                                    <i class="{{ $opcion['icono'] }}"></i>
+                                    <span>{{ $opcion['nombre'] }}</span>
+                                </a>
+                            </li>
+                        @endisset
+                    @endif
+                @endforeach
+
+                <li class="sidebar-item">
+                    <a href="#" class="sidebar-link"
+                        onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Cerrar sesión</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
