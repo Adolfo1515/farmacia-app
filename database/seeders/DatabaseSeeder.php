@@ -45,6 +45,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CategoriaSeeder::class,
             LaboratorioSeeder::class,
+            ProductoSeeder::class,
             ProveedorSeeder::class,
             ClienteSeeder::class,
         ]);

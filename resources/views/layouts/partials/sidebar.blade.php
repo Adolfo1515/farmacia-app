@@ -9,6 +9,24 @@
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],
         [
+            'titulo' => 'Catálogo',
+            'roles' => ['admin', 'vendedor', 'bodega'],
+        ],
+        [
+            'nombre' => 'Buscar medicamento',
+            'icono' => 'bi bi-search',
+            'ruta' => route('productos.buscar'),
+            'activo' => request()->routeIs('productos.buscar'),
+            'roles' => ['admin', 'vendedor', 'bodega'],
+        ],
+        [
+            'nombre' => 'Medicamentos',
+            'icono' => 'bi bi-capsule',
+            'ruta' => route('productos.index'),
+            'activo' => request()->routeIs('productos.*') && !request()->routeIs('productos.buscar'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
             'titulo' => 'Mantenedores',
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],

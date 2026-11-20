@@ -6,6 +6,7 @@ use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,9 @@ Route::post('logout', [LoginController::class, 'destroy'])
 // Todos los roles
 Route::middleware(['auth', 'rol'])->group(function () {
     Route::get('panel', [PanelController::class, 'index'])->name('panel');
+
+    // Buscador de medicamentos y bioequivalentes (RF-007)
+    Route::get('productos/buscar', [ProductoController::class, 'buscar'])->name('productos.buscar');
 });
 
 // Solo administrador
@@ -42,7 +46,7 @@ Route::middleware(['auth', 'rol:admin'])->group(function () {
     Route::get('bitacora', [BitacoraController::class, 'index'])->name('bitacora.index');
 });
 
-// Administrador y bodeguero: familias, laboratorios y proveedores
+// Administrador y bodeguero: familias, laboratorios, medicamentos y proveedores
 Route::middleware(['auth', 'rol:admin,bodega'])->group(function () {
     Route::resource('categorias', CategoriaController::class)
         ->only(['index', 'store', 'update']);
@@ -55,6 +59,12 @@ Route::middleware(['auth', 'rol:admin,bodega'])->group(function () {
 
     Route::patch('laboratorios/{laboratorio}/estado', [LaboratorioController::class, 'estado'])
         ->name('laboratorios.estado');
+
+    Route::resource('productos', ProductoController::class)
+        ->except(['show', 'destroy']);
+
+    Route::patch('productos/{producto}/estado', [ProductoController::class, 'estado'])
+        ->name('productos.estado');
 
     Route::resource('proveedores', ProveedorController::class)
         ->parameters(['proveedores' => 'proveedor'])
