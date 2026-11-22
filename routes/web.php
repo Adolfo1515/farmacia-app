@@ -3,6 +3,7 @@
 use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\CompraController;
 use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PanelController;
@@ -72,6 +73,22 @@ Route::middleware(['auth', 'rol:admin,bodega'])->group(function () {
 
     Route::patch('proveedores/{proveedor}/estado', [ProveedorController::class, 'estado'])
         ->name('proveedores.estado');
+
+    // Ordenes de compra y recepcion de mercaderia (RF-009)
+    Route::resource('compras', CompraController::class)
+        ->except(['destroy']);
+
+    Route::patch('compras/{compra}/anular', [CompraController::class, 'anular'])
+        ->name('compras.anular');
+
+    Route::get('compras/{compra}/pdf', [CompraController::class, 'pdf'])
+        ->name('compras.pdf');
+
+    Route::get('compras/{compra}/recepcionar', [CompraController::class, 'recepcion'])
+        ->name('compras.recepcion');
+
+    Route::post('compras/{compra}/recepcionar', [CompraController::class, 'recepcionar'])
+        ->name('compras.recepcionar');
 });
 
 // Administrador y vendedor: clientes

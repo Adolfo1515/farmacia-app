@@ -70,6 +70,7 @@
                                 <th>Condición</th>
                                 <th class="text-end">Costo neto</th>
                                 <th class="text-end">Precio</th>
+                                <th class="text-end">Stock</th>
                                 <th class="text-end">Stock mín.</th>
                                 <th>Estado</th>
                                 <th style="width: 100px;">Acciones</th>
@@ -93,6 +94,7 @@
                                     </td>
                                     <td class="text-end">${{ number_format($producto->costo_neto, 0, ',', '.') }}</td>
                                     <td class="text-end">${{ number_format($producto->precio_venta, 0, ',', '.') }}</td>
+                                    <td class="text-end">{{ $producto->stock_disponible }}</td>
                                     <td class="text-end">{{ $producto->stock_minimo }}</td>
                                     <td>
                                         @if ($producto->estado)
@@ -128,7 +130,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="12" class="text-center text-muted py-4">No hay medicamentos registrados.</td>
+                                    <td colspan="13" class="text-center text-muted py-4">No hay medicamentos registrados.</td>
                                 </tr>
                             @endforelse
                         </tbody>

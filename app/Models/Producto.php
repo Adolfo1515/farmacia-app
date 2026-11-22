@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Inventario;
 use Illuminate\Database\Eloquent\Model;
 
 class Producto extends Model
@@ -78,10 +79,24 @@ class Producto extends Model
         return $this->belongsTo(Laboratorio::class);
     }
 
+    //Relacion uno a muchos
+    public function lotes()
+    {
+        return $this->hasMany(Lote::class);
+    }
+
     // Solo los activos
     public function scopeActivos($query)
     {
         return $query->where('estado', true);
+    }
+
+    // Agrega la columna stock_disponible (lotes activos y sin vencer) en la misma consulta del listado
+    public function scopeConStock($query)
+    {
+        return $query->withSum(['lotes as stock_disponible' => function ($q) {
+            $q->disponibles();
+        }], 'stock_actual');
     }
 
     public function getNombreCondicionAttribute()
@@ -94,9 +109,13 @@ class Producto extends Model
         return self::COLORES_CONDICION[$this->condicion_venta] ?? 'bg-secondary';
     }
 
-    // Stock disponible. Por ahora 0: se calculara desde los lotes con App\Support\Inventario
-    public function getStockDisponibleAttribute()
+    // Stock disponible. Si la consulta uso conStock() se toma esa columna; si no, se calcula
+    public function getStockDisponibleAttribute($valor)
     {
-        return 0;
+        if (array_key_exists('stock_disponible', $this->attributes)) {
+            return (int) $valor;
+        }
+
+        return Inventario::stockDisponible($this->id);
     }
 }

@@ -27,6 +27,17 @@
             'roles' => ['admin', 'bodega'],
         ],
         [
+            'titulo' => 'Inventario',
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
+            'nombre' => 'Órdenes de compra',
+            'icono' => 'bi bi-cart-check',
+            'ruta' => route('compras.index'),
+            'activo' => request()->routeIs('compras.*'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
             'titulo' => 'Mantenedores',
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],

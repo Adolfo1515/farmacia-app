@@ -32,6 +32,12 @@ class Proveedor extends Model
         'estado' => 'boolean',
     ];
 
+    //Relacion uno a muchos
+    public function compras()
+    {
+        return $this->hasMany(Compra::class);
+    }
+
     // Solo los activos, para elegir en nuevas compras
     public function scopeActivos($query)
     {

@@ -48,6 +48,7 @@ class DatabaseSeeder extends Seeder
             ProductoSeeder::class,
             ProveedorSeeder::class,
             ClienteSeeder::class,
+            CompraSeeder::class,
         ]);
     }
 }

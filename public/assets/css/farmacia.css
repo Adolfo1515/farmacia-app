@@ -64,3 +64,20 @@ html[data-bs-theme=dark] .sidebar-wrapper .sidebar-header .logo {
     font-size: 1.1rem;
     line-height: 1.6rem;
 }
+
+/* Select2 en modo oscuro: mismos colores que los inputs de Mazer */
+html[data-bs-theme=dark] .select2-container--bootstrap-5 .select2-selection,
+html[data-bs-theme=dark] .select2-container--bootstrap-5 .select2-dropdown,
+html[data-bs-theme=dark] .select2-container--bootstrap-5 .select2-dropdown .select2-search .select2-search__field {
+    background-color: #1b1b29;
+    border-color: #35354f;
+    color: #c2c2d9;
+}
+
+html[data-bs-theme=dark] .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+    color: #c2c2d9;
+}
+
+html[data-bs-theme=dark] .select2-container--bootstrap-5 .select2-dropdown .select2-results__options .select2-results__option {
+    color: #c2c2d9;
+}

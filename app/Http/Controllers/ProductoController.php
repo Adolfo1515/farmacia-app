@@ -20,6 +20,7 @@ class ProductoController extends Controller
         $condicion = $request->input('condicion_venta');
 
         $productos = Producto::with('categoria', 'laboratorio')
+            ->conStock()
             ->when($buscar, function ($query) use ($buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->where('nombre', 'like', "%$buscar%")
@@ -223,6 +224,7 @@ class ProductoController extends Controller
 
             $productos = Producto::activos()
                 ->with('laboratorio')
+                ->conStock()
                 ->whereIn('principio_activo', $principios)
                 ->orderBy('principio_activo')
                 ->orderBy('nombre')
