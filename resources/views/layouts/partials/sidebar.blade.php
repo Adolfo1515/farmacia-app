@@ -31,6 +31,13 @@
             'roles' => ['admin', 'bodega'],
         ],
         [
+            'nombre' => 'Inventario por lotes',
+            'icono' => 'bi bi-box-seam',
+            'ruta' => route('lotes.index'),
+            'activo' => request()->routeIs('lotes.*'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
             'nombre' => 'Órdenes de compra',
             'icono' => 'bi bi-cart-check',
             'ruta' => route('compras.index'),

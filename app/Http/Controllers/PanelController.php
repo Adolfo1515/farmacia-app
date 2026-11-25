@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bitacora;
+use App\Models\Lote;
+use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,6 +21,13 @@ class PanelController extends Controller
         $usuariosActivos = 0;
         $ultimosEventos = collect();
 
+        $verInventario = $usuario->tieneRol([User::ROL_ADMIN, User::ROL_BODEGA]);
+        $semaforo = Lote::SEMAFORO;
+        $lotesPorColor = [];
+        $lotesVencidos = 0;
+        $lotesCuarentena = 0;
+        $stockCritico = collect();
+
         // Resumen solo para el administrador
         if ($usuario->esAdmin()) {
             $totalUsuarios = User::count();
@@ -30,6 +39,41 @@ class PanelController extends Controller
                 ->get();
         }
 
-        return view('panel.index', compact('usuario', 'totalUsuarios', 'usuariosActivos', 'ultimosEventos'));
+        // Semaforo y stock critico para administrador y bodeguero (RF-010, RF-012)
+        if ($verInventario) {
+            // Cantidad de lotes disponibles con stock en cada color
+            foreach ($semaforo as $color => $item) {
+                $lotesPorColor[$color] = Lote::disponibles()
+                    ->where('stock_actual', '>', 0)
+                    ->semaforo($color)
+                    ->count();
+            }
+
+            $lotesVencidos = Lote::estadoActual(Lote::ESTADO_VENCIDO)->where('stock_actual', '>', 0)->count();
+            $lotesCuarentena = Lote::estadoActual(Lote::ESTADO_CUARENTENA)->count();
+
+            // Medicamentos activos con stock disponible igual o bajo su minimo
+            $stockCritico = Producto::activos()
+                ->conStock()
+                ->with('laboratorio')
+                ->orderBy('nombre')
+                ->get()
+                ->filter(function ($producto) {
+                    return $producto->stock_disponible <= $producto->stock_minimo;
+                });
+        }
+
+        return view('panel.index', compact(
+            'usuario',
+            'totalUsuarios',
+            'usuariosActivos',
+            'ultimosEventos',
+            'verInventario',
+            'semaforo',
+            'lotesPorColor',
+            'lotesVencidos',
+            'lotesCuarentena',
+            'stockCritico'
+        ));
     }
 }

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Compra;
 use App\Models\CompraDetalle;
+use App\Models\Lote;
 use App\Models\Producto;
 use App\Models\Proveedor;
 use App\Models\User;
@@ -15,7 +16,9 @@ class CompraSeeder extends Seeder
 {
     /**
      * Ordenes de compra de ejemplo: recibidas (con lotes y movimientos), pendientes y una anulada.
-     * Los vencimientos se calculan desde hoy para tener lotes de los 4 colores del semaforo.
+     * Los vencimientos se calculan desde hoy para tener lotes de los 4 colores del semaforo, uno vencido y uno en cuarentena.
+     * Quedan bajo el stock minimo, entre otros: Ibuprofeno 600 (10/15), Enalapril (12/15), Losartan Saval (lote vencido),
+     * Clotrimazol (lote en cuarentena), Vitamina C (5/5) y los medicamentos que solo estan en ordenes pendientes.
      */
     public function run(): void
     {
@@ -23,6 +26,15 @@ class CompraSeeder extends Seeder
 
         // proveedor, estado, dias atras, documento, folio, lineas [sku, cantidad, costo, lote, dias para vencer]
         $compras = [
+            // Compra antigua para probar RF-011 y RF-012: un lote vencido (sin marcar, el comando lotes:vencer lo marca),
+            // uno que queda en cuarentena y uno con stock igual al minimo
+            [
+                '76123456-0', 'recibida', 200, 'factura', '098712', [
+                    ['MED-0012', 40, 1100, 'LS2305V', -5],
+                    ['MED-0018', 20, 1300, 'CL2402Q', 120],
+                    ['MED-0017', 5, 2000, 'VC2405', 150],
+                ],
+            ],
             [
                 '76123456-0', 'recibida', 20, 'factura', '104523', [
                     ['MED-0001', 100, 450, 'PC2401A', 400],
@@ -109,5 +121,8 @@ class CompraSeeder extends Seeder
                 $compra->save();
             });
         }
+
+        // Lote en cuarentena: sus unidades no suman al stock disponible
+        Lote::where('numero_lote', 'CL2402Q')->update(['estado' => Lote::ESTADO_CUARENTENA]);
     }
 }

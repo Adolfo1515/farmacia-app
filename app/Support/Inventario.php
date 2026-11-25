@@ -23,6 +23,18 @@ class Inventario
     }
 
     /**
+     * Marca como vencidos los lotes activos o en cuarentena cuya fecha ya paso (RF-011).
+     * Lo usa el comando diario lotes:vencer. Devuelve cuantos lotes cambio.
+     * No genera movimiento: el stock del lote no cambia, solo deja de estar disponible.
+     */
+    public static function marcarVencidos()
+    {
+        return Lote::whereIn('estado', [Lote::ESTADO_ACTIVO, Lote::ESTADO_CUARENTENA])
+            ->whereDate('fecha_vencimiento', '<=', now()->toDateString())
+            ->update(['estado' => Lote::ESTADO_VENCIDO]);
+    }
+
+    /**
      * Entrada por compra: crea el lote activo y su movimiento entrada_compra.
      */
     public static function entradaCompra($compra, $productoId, $numeroLote, $fechaVencimiento, $cantidad, $costo)

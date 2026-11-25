@@ -21,6 +21,7 @@ class Bitacora extends Model
         'usuario_editado' => 'Usuario editado',
         'cambio_rol' => 'Cambio de rol',
         'usuario_estado' => 'Cambio de estado',
+        'lote_cuarentena' => 'Cuarentena de lote',
     ];
 
     protected $fillable = [

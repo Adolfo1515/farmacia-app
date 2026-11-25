@@ -6,6 +6,7 @@ use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\LoteController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
@@ -89,6 +90,12 @@ Route::middleware(['auth', 'rol:admin,bodega'])->group(function () {
 
     Route::post('compras/{compra}/recepcionar', [CompraController::class, 'recepcionar'])
         ->name('compras.recepcionar');
+
+    // Inventario por lotes, semaforo y cuarentena (RF-010, RF-011)
+    Route::get('lotes', [LoteController::class, 'index'])->name('lotes.index');
+
+    Route::patch('lotes/{lote}/cuarentena', [LoteController::class, 'cuarentena'])
+        ->name('lotes.cuarentena');
 });
 
 // Administrador y vendedor: clientes
