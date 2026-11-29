@@ -11,16 +11,26 @@ class AccesoTest extends TestCase
 {
     use RefreshDatabase;
 
-    // RF-001: credenciales validas entran al panel
-    public function test_login_correcto_entra_al_panel()
+    // RF-001: credenciales validas entran al panel; el vendedor entra directo a la pantalla de venta
+    public function test_login_correcto_entra_segun_rol()
     {
-        $usuario = User::factory()->create(['password' => '12345678']);
+        $destinos = [
+            'admin' => '/panel',
+            'bodega' => '/panel',
+            'vendedor' => '/ventas/crear',
+        ];
 
-        $this->post('/login', ['email' => $usuario->email, 'password' => '12345678'])
-            ->assertRedirect('/panel');
+        foreach ($destinos as $rol => $destino) {
+            $usuario = User::factory()->create(['rol' => $rol, 'password' => '12345678']);
 
-        $this->assertAuthenticatedAs($usuario);
-        $this->assertDatabaseHas('bitacora', ['user_id' => $usuario->id, 'accion' => 'login']);
+            $this->post('/login', ['email' => $usuario->email, 'password' => '12345678'])
+                ->assertRedirect($destino);
+
+            $this->assertAuthenticatedAs($usuario);
+            $this->assertDatabaseHas('bitacora', ['user_id' => $usuario->id, 'accion' => 'login']);
+
+            $this->post('/logout');
+        }
     }
 
     // RF-001 y RF-004: credenciales invalidas muestran error y quedan en la bitacora
@@ -101,7 +111,7 @@ class AccesoTest extends TestCase
 
         $this->post('/logout');
         $this->post('/login', ['email' => 'nuevo@lastorres.cl', 'password' => 'clave1234'])
-            ->assertRedirect('/panel');
+            ->assertRedirect('/ventas/crear');
     }
 
     // RF-002: el correo debe ser unico

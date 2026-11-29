@@ -12,6 +12,7 @@ class Movimiento extends Model
     const UPDATED_AT = null;
 
     const TIPO_ENTRADA_COMPRA = 'entrada_compra';
+    const TIPO_SALIDA_VENTA = 'salida_venta';
 
     // Nombres que se muestran en pantalla
     const TIPOS = [
@@ -64,6 +65,12 @@ class Movimiento extends Model
     public function compra()
     {
         return $this->belongsTo(Compra::class);
+    }
+
+    //Relacion uno a muchos inversa
+    public function venta()
+    {
+        return $this->belongsTo(Venta::class);
     }
 
     public function getNombreTipoAttribute()

@@ -70,9 +70,40 @@
                             <span class="text-muted">Productos</span>
                             <span id="total-unidades">0</span>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Neto</span>
+                            <span id="neto">$0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">IVA (19%)</span>
+                            <span id="iva">$0</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
                             <span class="fs-5 fw-bold">Total</span>
                             <span class="fs-3 fw-bold" id="total">$0</span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label for="medio_pago" class="form-label">Medio de pago</label>
+                            <select id="medio_pago" class="form-select">
+                                @foreach ($mediosPago as $valor => $nombre)
+                                    <option value="{{ $valor }}">{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div id="bloque-efectivo">
+                            <div class="form-group mb-2">
+                                <label for="monto_recibido" class="form-label">Monto recibido</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" id="monto_recibido" class="form-control" min="0" step="1" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <span class="fw-bold">Vuelto</span>
+                                <span class="fs-4 fw-bold" id="vuelto">$0</span>
+                            </div>
                         </div>
 
                         <button type="button" class="btn btn-primary w-100 mb-2" id="btn-confirmar">
@@ -101,6 +132,8 @@
             // Detalle de la venta en memoria. Cada linea: datos del medicamento + cantidad y numero de receta
             let carrito = [];
             let buscando = false;
+            let guardando = false;
+            let totalVenta = 0;
 
             function formatoPesos(valor) {
                 return '$' + Math.round(valor).toLocaleString('es-CL');
@@ -181,8 +214,27 @@
                     tbody.append(fila);
                 });
 
+                // Precios con IVA incluido
+                const neto = Math.round(total / 1.19);
+
+                totalVenta = total;
+                $('#neto').text(formatoPesos(neto));
+                $('#iva').text(formatoPesos(total - neto));
                 $('#total').text(formatoPesos(total));
                 $('#total-unidades').text(unidades);
+                calcularVuelto();
+            }
+
+            // Vuelto del pago en efectivo (RF-017)
+            function calcularVuelto() {
+                const recibido = parseInt($('#monto_recibido').val());
+
+                if (isNaN(recibido) || recibido < totalVenta) {
+                    $('#vuelto').text('$0').toggleClass('text-danger', !isNaN(recibido));
+                    return;
+                }
+
+                $('#vuelto').text(formatoPesos(recibido - totalVenta)).removeClass('text-danger');
             }
 
             function sumarLinea(producto, numeroReceta) {
@@ -406,19 +458,42 @@
                     returnFocus: false
                 }).then(function (result) {
                     if (result.isConfirmed) {
-                        carrito = [];
-                        $('#cliente_id').val(null).trigger('change');
-                        dibujarCarrito();
+                        limpiarVenta();
                     }
 
                     enfocarCodigo();
                 });
             });
 
-            // Datos que se enviaran al guardar la venta
+            // Deja la pantalla lista para la siguiente venta
+            function limpiarVenta() {
+                carrito = [];
+                $('#cliente_id').val(null).trigger('change');
+                $('#medio_pago').val('efectivo').trigger('change');
+                $('#monto_recibido').val('');
+                dibujarCarrito();
+            }
+
+            $('#medio_pago').on('change', function () {
+                $('#bloque-efectivo').toggle($(this).val() == 'efectivo');
+            });
+
+            $('#monto_recibido').on('input', calcularVuelto);
+
+            // Enter en el monto recibido confirma la venta
+            $('#monto_recibido').on('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    $('#btn-confirmar').trigger('click');
+                }
+            });
+
+            // Datos que se envian al guardar la venta
             function datosVenta() {
                 return {
                     cliente_id: $('#cliente_id').val(),
+                    medio_pago: $('#medio_pago').val(),
+                    monto_recibido: $('#medio_pago').val() == 'efectivo' ? $('#monto_recibido').val() : null,
                     detalle: carrito.map(function (linea) {
                         return {
                             producto_id: linea.id,
@@ -452,9 +527,76 @@
                     return;
                 }
 
-                // El guardado de la venta se agrega en la parte 3.2 enviando datosVenta()
-                aviso('info', 'Venta lista', 'El registro de la venta aún no está habilitado.');
+                // Efectivo: el monto recibido no puede ser menor al total (RF-017)
+                if ($('#medio_pago').val() == 'efectivo') {
+                    const recibido = parseInt($('#monto_recibido').val());
+
+                    if (isNaN(recibido) || recibido < totalVenta) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Monto insuficiente',
+                            text: 'El monto recibido no puede ser menor al total de ' + formatoPesos(totalVenta) + '.',
+                            returnFocus: false
+                        }).then(function () {
+                            $('#monto_recibido').focus();
+                        });
+                        return;
+                    }
+                }
+
+                guardarVenta();
             });
+
+            // Registra la venta (RF-016). El servidor asigna los lotes por FEFO y entrega el folio
+            function guardarVenta() {
+                if (guardando) {
+                    return;
+                }
+
+                guardando = true;
+                $('#btn-confirmar').prop('disabled', true);
+
+                $.ajax({
+                    url: '{{ route('ventas.store') }}',
+                    type: 'POST',
+                    data: JSON.stringify(datosVenta()),
+                    contentType: 'application/json',
+                    dataType: 'json',
+                    headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
+                })
+                    .done(function (venta) {
+                        let texto = 'Total: ' + formatoPesos(venta.total) + ' · ' + venta.medio_pago;
+
+                        if (venta.monto_recibido !== null) {
+                            texto += '<br>Recibido: ' + formatoPesos(venta.monto_recibido)
+                                + '<br><span class="fs-4 fw-bold">Vuelto: ' + formatoPesos(venta.vuelto) + '</span>';
+                        }
+
+                        limpiarVenta();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Venta folio N° ' + venta.folio,
+                            html: texto,
+                            confirmButtonColor: '#435ebe',
+                            confirmButtonText: 'Siguiente venta',
+                            returnFocus: false
+                        }).then(enfocarCodigo);
+                    })
+                    .fail(function (xhr) {
+                        if (xhr.status == 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                            const errores = xhr.responseJSON.errors;
+                            const primero = errores[Object.keys(errores)[0]][0];
+                            aviso('warning', 'No se registró la venta', primero);
+                        } else {
+                            aviso('error', 'No se registró la venta', 'Ocurrió un error y no se guardó nada. Intente nuevamente.');
+                        }
+                    })
+                    .always(function () {
+                        guardando = false;
+                        $('#btn-confirmar').prop('disabled', false);
+                    });
+            }
 
             dibujarCarrito();
             enfocarCodigo();

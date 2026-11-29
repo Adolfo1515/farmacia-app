@@ -1,0 +1,218 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Categoria;
+use App\Models\Laboratorio;
+use App\Models\Lote;
+use App\Models\Movimiento;
+use App\Models\Producto;
+use App\Models\User;
+use App\Models\Venta;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class VentaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private $vendedor;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->vendedor = User::factory()->create(['rol' => User::ROL_VENDEDOR]);
+    }
+
+    // Medicamento de prueba con su precio de venta (IVA incluido)
+    private function crearProducto($precio, $condicion = Producto::CONDICION_DIRECTA)
+    {
+        $categoria = Categoria::firstOrCreate(['nombre' => 'Analgésicos']);
+        $laboratorio = Laboratorio::firstOrCreate(['nombre' => 'Laboratorio Chile']);
+        $numero = Producto::count() + 1;
+
+        return Producto::create([
+            'categoria_id' => $categoria->id,
+            'laboratorio_id' => $laboratorio->id,
+            'codigo' => 'MED-' . $numero,
+            'codigo_barra' => '780000000000' . $numero,
+            'nombre' => 'Medicamento ' . $numero,
+            'principio_activo' => 'Paracetamol',
+            'condicion_venta' => $condicion,
+            'precio_venta' => $precio,
+            'estado' => true,
+        ]);
+    }
+
+    // Lote sin compra (stock inicial) que vence en la cantidad de dias indicada
+    private function crearLote($producto, $numeroLote, $cantidad, $diasParaVencer, $estado = Lote::ESTADO_ACTIVO)
+    {
+        return Lote::create([
+            'producto_id' => $producto->id,
+            'numero_lote' => $numeroLote,
+            'fecha_vencimiento' => now()->addDays($diasParaVencer)->toDateString(),
+            'cantidad_inicial' => $cantidad,
+            'stock_actual' => $cantidad,
+            'costo_unitario' => 1000,
+            'estado' => $estado,
+        ]);
+    }
+
+    private function vender($datos)
+    {
+        return $this->actingAs($this->vendedor)->postJson('/ventas', $datos);
+    }
+
+    // RF-014: Lote A (3, vence antes) y Lote B (10). Vender 5 asigna 3 de A y 2 de B
+    public function test_fefo_asigna_primero_el_lote_que_vence_antes()
+    {
+        $producto = $this->crearProducto(2900);
+        $loteB = $this->crearLote($producto, 'LOTE-B', 10, 200);
+        $loteA = $this->crearLote($producto, 'LOTE-A', 3, 60);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 5]],
+            'medio_pago' => 'efectivo',
+            'monto_recibido' => 20000,
+        ])->assertOk()
+            ->assertJson(['folio' => 1, 'total' => 14500, 'vuelto' => 5500]);
+
+        $venta = Venta::first();
+
+        // Dos filas en el detalle, una por lote
+        $this->assertEquals(2, $venta->detalles()->count());
+        $this->assertDatabaseHas('venta_detalles', ['venta_id' => $venta->id, 'lote_id' => $loteA->id, 'cantidad' => 3, 'precio_unitario' => 2900, 'subtotal' => 8700]);
+        $this->assertDatabaseHas('venta_detalles', ['venta_id' => $venta->id, 'lote_id' => $loteB->id, 'cantidad' => 2, 'precio_unitario' => 2900, 'subtotal' => 5800]);
+
+        // Lote A queda agotado y B con 8
+        $this->assertDatabaseHas('lotes', ['id' => $loteA->id, 'stock_actual' => 0, 'estado' => Lote::ESTADO_AGOTADO]);
+        $this->assertDatabaseHas('lotes', ['id' => $loteB->id, 'stock_actual' => 8, 'estado' => Lote::ESTADO_ACTIVO]);
+
+        // Movimientos salida_venta con el saldo de cada lote
+        $this->assertDatabaseHas('movimientos', ['lote_id' => $loteA->id, 'venta_id' => $venta->id, 'tipo' => Movimiento::TIPO_SALIDA_VENTA, 'cantidad' => 3, 'saldo' => 0]);
+        $this->assertDatabaseHas('movimientos', ['lote_id' => $loteB->id, 'venta_id' => $venta->id, 'tipo' => Movimiento::TIPO_SALIDA_VENTA, 'cantidad' => 2, 'saldo' => 8]);
+
+        // Total con IVA incluido: neto = round(14500 / 1,19)
+        $this->assertEquals(12185, (int) $venta->neto);
+        $this->assertEquals(2315, (int) $venta->iva);
+        $this->assertEquals(14500, (int) $venta->total);
+        $this->assertEquals($this->vendedor->id, $venta->user_id);
+    }
+
+    // RF-014: nunca usa lotes vencidos ni en cuarentena, aunque venzan antes
+    public function test_fefo_no_usa_lotes_vencidos_ni_en_cuarentena()
+    {
+        $producto = $this->crearProducto(1000);
+        $vencido = $this->crearLote($producto, 'VENCIDO', 5, -2);
+        $cuarentena = $this->crearLote($producto, 'CUARENTENA', 5, 10, Lote::ESTADO_CUARENTENA);
+        $bueno = $this->crearLote($producto, 'BUENO', 5, 100);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 2]],
+            'medio_pago' => 'debito',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('lotes', ['id' => $vencido->id, 'stock_actual' => 5]);
+        $this->assertDatabaseHas('lotes', ['id' => $cuarentena->id, 'stock_actual' => 5]);
+        $this->assertDatabaseHas('lotes', ['id' => $bueno->id, 'stock_actual' => 3]);
+
+        // Con 5 disponibles no se pueden vender 6, aunque haya 15 en total
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 4]],
+            'medio_pago' => 'debito',
+        ])->assertStatus(422);
+    }
+
+    // RF-016: si falta stock de un producto se revierte toda la venta
+    public function test_venta_se_revierte_completa_si_falta_stock()
+    {
+        // El primer producto se descuenta antes que el segundo, que no alcanza
+        $conStock = $this->crearProducto(1500);
+        $loteConStock = $this->crearLote($conStock, 'L-1', 10, 120);
+
+        $sinStock = $this->crearProducto(3000);
+        $loteSinStock = $this->crearLote($sinStock, 'L-2', 2, 120);
+
+        $this->vender([
+            'detalle' => [
+                ['producto_id' => $conStock->id, 'cantidad' => 4],
+                ['producto_id' => $sinStock->id, 'cantidad' => 3],
+            ],
+            'medio_pago' => 'credito',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('detalle');
+
+        // No queda nada a medias
+        $this->assertDatabaseCount('ventas', 0);
+        $this->assertDatabaseCount('venta_detalles', 0);
+        $this->assertDatabaseMissing('movimientos', ['tipo' => Movimiento::TIPO_SALIDA_VENTA]);
+        $this->assertDatabaseHas('lotes', ['id' => $loteConStock->id, 'stock_actual' => 10, 'estado' => Lote::ESTADO_ACTIVO]);
+        $this->assertDatabaseHas('lotes', ['id' => $loteSinStock->id, 'stock_actual' => 2, 'estado' => Lote::ESTADO_ACTIVO]);
+    }
+
+    // RF-016: el folio es correlativo
+    public function test_folio_correlativo()
+    {
+        $producto = $this->crearProducto(1000);
+        $this->crearLote($producto, 'L-1', 10, 120);
+
+        $datos = [
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+            'medio_pago' => 'transferencia',
+        ];
+
+        $this->vender($datos)->assertJson(['folio' => 1]);
+        $this->vender($datos)->assertJson(['folio' => 2]);
+        $this->vender($datos)->assertJson(['folio' => 3]);
+    }
+
+    // RF-017: en efectivo no se acepta un monto menor al total
+    public function test_efectivo_no_acepta_monto_menor_al_total()
+    {
+        $producto = $this->crearProducto(14500);
+        $lote = $this->crearLote($producto, 'L-1', 10, 120);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+            'medio_pago' => 'efectivo',
+            'monto_recibido' => 10000,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('monto_recibido');
+
+        $this->assertDatabaseCount('ventas', 0);
+        $this->assertDatabaseHas('lotes', ['id' => $lote->id, 'stock_actual' => 10]);
+    }
+
+    // RF-015 y RF-016: receta retenida exige numero de receta y se guarda en el detalle
+    public function test_receta_retenida_exige_y_guarda_numero_de_receta()
+    {
+        $producto = $this->crearProducto(5000, Producto::CONDICION_RECETA_RETENIDA);
+        $this->crearLote($producto, 'L-1', 10, 120);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 1, 'numero_receta' => '']],
+            'medio_pago' => 'debito',
+        ])->assertStatus(422);
+
+        $this->assertDatabaseCount('ventas', 0);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 1, 'numero_receta' => 'RR-12345']],
+            'medio_pago' => 'debito',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('venta_detalles', ['producto_id' => $producto->id, 'numero_receta' => 'RR-12345']);
+        $this->assertDatabaseHas('ventas', ['folio' => 1, 'medio_pago' => 'debito', 'monto_recibido' => null, 'vuelto' => 0]);
+    }
+
+    // Solo admin y vendedor pueden vender
+    public function test_bodeguero_no_puede_vender()
+    {
+        $bodeguero = User::factory()->create(['rol' => User::ROL_BODEGA]);
+
+        $this->actingAs($bodeguero)
+            ->postJson('/ventas', ['detalle' => [], 'medio_pago' => 'debito'])
+            ->assertForbidden();
+    }
+}

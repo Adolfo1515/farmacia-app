@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Models\Lote;
 use App\Models\Movimiento;
+use App\Models\VentaDetalle;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Operaciones de stock por lotes. Cada metodo actualiza el lote y deja su movimiento con el saldo.
@@ -63,5 +65,73 @@ class Inventario
         ]);
 
         return $lote;
+    }
+
+    /**
+     * Salida por venta con asignacion FEFO (RF-014): descuenta primero del lote que vence antes y,
+     * si no alcanza, sigue con el siguiente. Nunca toma lotes vencidos ni en cuarentena.
+     * Por cada lote usado deja una fila en venta_detalles y su movimiento salida_venta con el saldo.
+     * Si no hay stock suficiente lanza un error de validacion y la transaccion completa se revierte.
+     */
+    public static function salidaVenta($venta, $producto, $cantidad, $numeroReceta = null)
+    {
+        // Se bloquean los lotes del producto hasta terminar la venta (RF-016)
+        $lotes = Lote::where('producto_id', $producto->id)
+            ->disponibles()
+            ->where('stock_actual', '>', 0)
+            ->orderBy('fecha_vencimiento')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $disponible = $lotes->sum('stock_actual');
+
+        if ($disponible < $cantidad) {
+            throw ValidationException::withMessages([
+                'detalle' => 'Stock insuficiente de ' . $producto->nombre . ': se pidieron ' . $cantidad
+                    . ' y hay ' . $disponible . ' disponibles.',
+            ]);
+        }
+
+        $pendiente = $cantidad;
+
+        foreach ($lotes as $lote) {
+            if ($pendiente == 0) {
+                break;
+            }
+
+            $sacar = min($pendiente, $lote->stock_actual);
+
+            $lote->stock_actual = $lote->stock_actual - $sacar;
+
+            if ($lote->stock_actual == 0) {
+                $lote->estado = Lote::ESTADO_AGOTADO;
+            }
+
+            $lote->save();
+
+            VentaDetalle::create([
+                'venta_id' => $venta->id,
+                'producto_id' => $producto->id,
+                'lote_id' => $lote->id,
+                'cantidad' => $sacar,
+                'precio_unitario' => $producto->precio_venta,
+                'subtotal' => $sacar * $producto->precio_venta,
+                'numero_receta' => $numeroReceta,
+            ]);
+
+            Movimiento::create([
+                'producto_id' => $producto->id,
+                'lote_id' => $lote->id,
+                'user_id' => $venta->user_id,
+                'tipo' => Movimiento::TIPO_SALIDA_VENTA,
+                'cantidad' => $sacar,
+                'saldo' => $lote->stock_actual,
+                'venta_id' => $venta->id,
+                'observacion' => 'Venta folio ' . $venta->folio,
+            ]);
+
+            $pendiente = $pendiente - $sacar;
+        }
     }
 }

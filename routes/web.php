@@ -107,8 +107,9 @@ Route::middleware(['auth', 'rol:admin,vendedor'])->group(function () {
     Route::patch('clientes/{cliente}/estado', [ClienteController::class, 'estado'])
         ->name('clientes.estado');
 
-    // Punto de venta (RF-013, RF-015)
+    // Punto de venta (RF-013 a RF-017)
     Route::get('ventas/crear', [VentaController::class, 'create'])->name('ventas.create');
+    Route::post('ventas', [VentaController::class, 'store'])->name('ventas.store');
     Route::get('ventas/producto', [VentaController::class, 'producto'])->name('ventas.producto');
     Route::get('ventas/productos', [VentaController::class, 'productos'])->name('ventas.productos');
     Route::get('ventas/clientes', [VentaController::class, 'clientes'])->name('ventas.clientes');
