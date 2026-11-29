@@ -52,6 +52,11 @@ class LoginController extends Controller
 
         Bitacora::registrar('login', 'Ingreso al sistema');
 
+        // El vendedor entra directo a la pantalla de venta
+        if (Auth::user()->rol == User::ROL_VENDEDOR) {
+            return redirect()->intended(route('ventas.create'));
+        }
+
         return redirect()->intended(route('panel'));
     }
 

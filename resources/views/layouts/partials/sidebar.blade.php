@@ -9,6 +9,17 @@
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],
         [
+            'titulo' => 'Ventas',
+            'roles' => ['admin', 'vendedor'],
+        ],
+        [
+            'nombre' => 'Punto de venta',
+            'icono' => 'bi bi-cart-plus',
+            'ruta' => route('ventas.create'),
+            'activo' => request()->routeIs('ventas.*'),
+            'roles' => ['admin', 'vendedor'],
+        ],
+        [
             'titulo' => 'Catálogo',
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],

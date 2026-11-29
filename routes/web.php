@@ -11,6 +11,7 @@ use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -105,4 +106,10 @@ Route::middleware(['auth', 'rol:admin,vendedor'])->group(function () {
 
     Route::patch('clientes/{cliente}/estado', [ClienteController::class, 'estado'])
         ->name('clientes.estado');
+
+    // Punto de venta (RF-013, RF-015)
+    Route::get('ventas/crear', [VentaController::class, 'create'])->name('ventas.create');
+    Route::get('ventas/producto', [VentaController::class, 'producto'])->name('ventas.producto');
+    Route::get('ventas/productos', [VentaController::class, 'productos'])->name('ventas.productos');
+    Route::get('ventas/clientes', [VentaController::class, 'clientes'])->name('ventas.clientes');
 });
