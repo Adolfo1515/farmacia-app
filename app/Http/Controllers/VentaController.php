@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bitacora;
 use App\Models\Cliente;
 use App\Models\Producto;
+use App\Models\User;
 use App\Models\Venta;
 use App\Support\Inventario;
 use Illuminate\Http\Request;
@@ -13,6 +15,114 @@ use Illuminate\Validation\ValidationException;
 
 class VentaController extends Controller
 {
+    /**
+     * Listado de ventas con filtros por fecha, vendedor y folio (RF-019).
+     * El vendedor ve solo sus ventas; el administrador ve todas.
+     */
+    public function index(Request $request)
+    {
+        $desde = $request->input('desde');
+        $hasta = $request->input('hasta');
+        $folio = trim((string) $request->input('folio'));
+        $userId = $request->input('user_id');
+        $esAdmin = Auth::user()->esAdmin();
+
+        // El vendedor no puede filtrar por otro vendedor
+        if (!$esAdmin) {
+            $userId = Auth::id();
+        }
+
+        $ventas = Venta::with('user', 'cliente')
+            ->when($desde, function ($query) use ($desde) {
+                $query->whereDate('fecha', '>=', $desde);
+            })
+            ->when($hasta, function ($query) use ($hasta) {
+                $query->whereDate('fecha', '<=', $hasta);
+            })
+            ->when($folio, function ($query) use ($folio) {
+                $query->where('folio', (int) preg_replace('/[^0-9]/', '', $folio));
+            })
+            ->when($userId, function ($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->orderBy('folio', 'desc')
+            ->paginate(15)
+            ->withQueryString();
+
+        // Para el filtro: usuarios que pueden vender
+        $vendedores = User::whereIn('rol', [User::ROL_ADMIN, User::ROL_VENDEDOR])
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('ventas.index', compact('ventas', 'vendedores', 'desde', 'hasta', 'folio', 'userId', 'esAdmin'));
+    }
+
+    /**
+     * Detalle de la venta con sus lotes.
+     */
+    public function show(Venta $venta)
+    {
+        $this->verificarAcceso($venta);
+
+        $venta->load('user', 'cliente', 'detalles.producto', 'detalles.lote');
+
+        return view('ventas.show', compact('venta'));
+    }
+
+    /**
+     * Comprobante para impresora termica de 80 mm (RF-018). Se abre al confirmar la venta
+     * y se puede reimprimir desde el listado.
+     */
+    public function comprobante(Venta $venta)
+    {
+        $this->verificarAcceso($venta);
+
+        $venta->load('user', 'cliente', 'detalles.producto', 'detalles.lote');
+
+        return view('ventas.comprobante', compact('venta'));
+    }
+
+    /**
+     * Anula una venta (RF-019). Solo administrador y con motivo.
+     * En una transaccion: devuelve las unidades a sus lotes, registra los movimientos y la bitacora.
+     */
+    public function anular(Request $request, Venta $venta)
+    {
+        $request->validate([
+            'motivo' => 'required|string|max:255',
+        ], [], [
+            'motivo' => 'motivo',
+        ]);
+
+        $anulada = DB::transaction(function () use ($request, $venta) {
+            // Se bloquea la venta para que no se anule dos veces al mismo tiempo
+            $venta = Venta::lockForUpdate()->find($venta->id);
+
+            if ($venta->estaAnulada()) {
+                return false;
+            }
+
+            Inventario::entradaAnulacion($venta, Auth::id());
+
+            $venta->estado = Venta::ESTADO_ANULADA;
+            $venta->motivo_anulacion = trim($request->motivo);
+            $venta->save();
+
+            Bitacora::registrar('venta_anulada', 'Venta folio ' . $venta->folio . ' por $'
+                . number_format($venta->total, 0, ',', '.') . '. Motivo: ' . $venta->motivo_anulacion);
+
+            return true;
+        });
+
+        if (!$anulada) {
+            return redirect()->route('ventas.show', $venta)
+                ->with('error', 'La venta folio ' . $venta->folio . ' ya está anulada.');
+        }
+
+        return redirect()->route('ventas.show', $venta)
+            ->with('success', 'Venta folio ' . $venta->folio . ' anulada. Las unidades volvieron a sus lotes.');
+    }
+
     /**
      * Pantalla de venta (RF-013). El detalle se arma en pantalla con jQuery, sin recargar.
      */
@@ -226,12 +336,24 @@ class VentaController extends Controller
 
         return response()->json([
             'mensaje' => 'Venta registrada correctamente.',
+            'id' => $venta->id,
             'folio' => $venta->folio,
+            'comprobante' => route('ventas.comprobante', $venta),
             'total' => (int) $venta->total,
             'medio_pago' => $venta->nombre_medio_pago,
             'monto_recibido' => $montoRecibido,
             'vuelto' => (int) $venta->vuelto,
         ]);
+    }
+
+    /**
+     * El vendedor solo puede ver sus propias ventas.
+     */
+    private function verificarAcceso(Venta $venta)
+    {
+        if (!Auth::user()->esAdmin() && $venta->user_id != Auth::id()) {
+            abort(403, 'No tiene permiso para ver esta venta.');
+        }
     }
 
     /**

@@ -574,14 +574,27 @@
 
                         limpiarVenta();
 
+                        // Comprobante de 80 mm en una ventana aparte (RF-018)
+                        window.open(venta.comprobante, 'comprobante', 'width=420,height=700');
+
                         Swal.fire({
                             icon: 'success',
                             title: 'Venta folio N° ' + venta.folio,
                             html: texto,
+                            showDenyButton: true,
                             confirmButtonColor: '#435ebe',
+                            denyButtonColor: '#6c757d',
                             confirmButtonText: 'Siguiente venta',
+                            denyButtonText: '<i class="bi bi-printer"></i> Comprobante',
                             returnFocus: false
-                        }).then(enfocarCodigo);
+                        }).then(function (result) {
+                            // Si el navegador bloqueo la ventana, se puede abrir desde aqui
+                            if (result.isDenied) {
+                                window.open(venta.comprobante, 'comprobante', 'width=420,height=700');
+                            }
+
+                            enfocarCodigo();
+                        });
                     })
                     .fail(function (xhr) {
                         if (xhr.status == 422 && xhr.responseJSON && xhr.responseJSON.errors) {

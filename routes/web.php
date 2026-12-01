@@ -113,4 +113,18 @@ Route::middleware(['auth', 'rol:admin,vendedor'])->group(function () {
     Route::get('ventas/producto', [VentaController::class, 'producto'])->name('ventas.producto');
     Route::get('ventas/productos', [VentaController::class, 'productos'])->name('ventas.productos');
     Route::get('ventas/clientes', [VentaController::class, 'clientes'])->name('ventas.clientes');
+
+    // Consulta de ventas y comprobante (RF-018, RF-019). El vendedor ve solo las suyas
+    Route::get('ventas', [VentaController::class, 'index'])->name('ventas.index');
+    Route::get('ventas/{venta}', [VentaController::class, 'show'])->whereNumber('venta')->name('ventas.show');
+    Route::get('ventas/{venta}/comprobante', [VentaController::class, 'comprobante'])
+        ->whereNumber('venta')
+        ->name('ventas.comprobante');
+});
+
+// Solo administrador: anulacion de ventas (RF-019)
+Route::middleware(['auth', 'rol:admin'])->group(function () {
+    Route::patch('ventas/{venta}/anular', [VentaController::class, 'anular'])
+        ->whereNumber('venta')
+        ->name('ventas.anular');
 });

@@ -13,6 +13,7 @@ class Movimiento extends Model
 
     const TIPO_ENTRADA_COMPRA = 'entrada_compra';
     const TIPO_SALIDA_VENTA = 'salida_venta';
+    const TIPO_ENTRADA_ANULACION = 'entrada_anulacion';
 
     // Nombres que se muestran en pantalla
     const TIPOS = [

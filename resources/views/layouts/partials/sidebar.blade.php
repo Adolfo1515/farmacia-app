@@ -16,7 +16,14 @@
             'nombre' => 'Punto de venta',
             'icono' => 'bi bi-cart-plus',
             'ruta' => route('ventas.create'),
-            'activo' => request()->routeIs('ventas.*'),
+            'activo' => request()->routeIs('ventas.create'),
+            'roles' => ['admin', 'vendedor'],
+        ],
+        [
+            'nombre' => 'Ventas realizadas',
+            'icono' => 'bi bi-receipt',
+            'ruta' => route('ventas.index'),
+            'activo' => request()->routeIs('ventas.*') && !request()->routeIs('ventas.create'),
             'roles' => ['admin', 'vendedor'],
         ],
         [

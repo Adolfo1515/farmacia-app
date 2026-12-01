@@ -90,6 +90,11 @@ class Venta extends Model
         return $ultima ? $ultima->folio + 1 : 1;
     }
 
+    public function estaAnulada()
+    {
+        return $this->estado == self::ESTADO_ANULADA;
+    }
+
     public function getNombreMedioPagoAttribute()
     {
         return self::MEDIOS_PAGO[$this->medio_pago] ?? $this->medio_pago;
@@ -98,5 +103,10 @@ class Venta extends Model
     public function getNombreEstadoAttribute()
     {
         return self::ESTADOS[$this->estado] ?? $this->estado;
+    }
+
+    public function getColorEstadoAttribute()
+    {
+        return $this->estaAnulada() ? 'bg-danger' : 'bg-success';
     }
 }

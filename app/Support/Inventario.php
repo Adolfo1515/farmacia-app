@@ -134,4 +134,38 @@ class Inventario
             $pendiente = $pendiente - $sacar;
         }
     }
+
+    /**
+     * Entrada por anulacion de una venta (RF-019): devuelve cada linea del detalle a su lote de origen
+     * y deja su movimiento entrada_anulacion con el saldo.
+     * Un lote agotado vuelve a activo si no esta vencido. Los lotes en cuarentena o vencidos mantienen su estado.
+     */
+    public static function entradaAnulacion($venta, $userId)
+    {
+        $detalles = $venta->detalles()->orderBy('lote_id')->get();
+
+        foreach ($detalles as $detalle) {
+            // Se bloquea el lote para que una venta al mismo tiempo no lea un stock desactualizado
+            $lote = Lote::lockForUpdate()->find($detalle->lote_id);
+
+            $lote->stock_actual = $lote->stock_actual + $detalle->cantidad;
+
+            if ($lote->estado == Lote::ESTADO_AGOTADO) {
+                $lote->estado = $lote->estaVencido() ? Lote::ESTADO_VENCIDO : Lote::ESTADO_ACTIVO;
+            }
+
+            $lote->save();
+
+            Movimiento::create([
+                'producto_id' => $detalle->producto_id,
+                'lote_id' => $lote->id,
+                'user_id' => $userId,
+                'tipo' => Movimiento::TIPO_ENTRADA_ANULACION,
+                'cantidad' => $detalle->cantidad,
+                'saldo' => $lote->stock_actual,
+                'venta_id' => $venta->id,
+                'observacion' => 'Anulación venta folio ' . $venta->folio,
+            ]);
+        }
+    }
 }
