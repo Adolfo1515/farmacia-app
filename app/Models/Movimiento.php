@@ -14,6 +14,10 @@ class Movimiento extends Model
     const TIPO_ENTRADA_COMPRA = 'entrada_compra';
     const TIPO_SALIDA_VENTA = 'salida_venta';
     const TIPO_ENTRADA_ANULACION = 'entrada_anulacion';
+    const TIPO_MERMA_VENCIMIENTO = 'merma_vencimiento';
+    const TIPO_MERMA_ROTURA = 'merma_rotura';
+    const TIPO_AJUSTE_ENTRADA = 'ajuste_entrada';
+    const TIPO_AJUSTE_SALIDA = 'ajuste_salida';
 
     // Nombres que se muestran en pantalla
     const TIPOS = [
@@ -25,6 +29,17 @@ class Movimiento extends Model
         'ajuste_entrada' => 'Ajuste de entrada',
         'ajuste_salida' => 'Ajuste de salida',
     ];
+
+    // Tipos que el administrador puede registrar a mano (RF-021)
+    const TIPOS_AJUSTE = [
+        'merma_rotura' => 'Merma por rotura',
+        'merma_vencimiento' => 'Merma por vencimiento',
+        'ajuste_entrada' => 'Ajuste de entrada',
+        'ajuste_salida' => 'Ajuste de salida',
+    ];
+
+    // Tipos que descuentan stock del lote. El resto suma
+    const TIPOS_RESTAN = ['salida_venta', 'merma_vencimiento', 'merma_rotura', 'ajuste_salida'];
 
     protected $fillable = [
         'producto_id',
@@ -72,6 +87,11 @@ class Movimiento extends Model
     public function venta()
     {
         return $this->belongsTo(Venta::class);
+    }
+
+    public function esSalida()
+    {
+        return in_array($this->tipo, self::TIPOS_RESTAN);
     }
 
     public function getNombreTipoAttribute()

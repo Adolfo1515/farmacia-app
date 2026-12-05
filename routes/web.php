@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\AjusteController;
 use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CompraController;
+use App\Http\Controllers\KardexController;
 use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\LoteController;
@@ -47,6 +49,10 @@ Route::middleware(['auth', 'rol:admin'])->group(function () {
         ->name('usuarios.estado');
 
     Route::get('bitacora', [BitacoraController::class, 'index'])->name('bitacora.index');
+
+    // Ajustes de inventario y mermas (RF-021)
+    Route::get('ajustes/crear', [AjusteController::class, 'create'])->name('ajustes.create');
+    Route::post('ajustes', [AjusteController::class, 'store'])->name('ajustes.store');
 });
 
 // Administrador y bodeguero: familias, laboratorios, medicamentos y proveedores
@@ -97,6 +103,9 @@ Route::middleware(['auth', 'rol:admin,bodega'])->group(function () {
 
     Route::patch('lotes/{lote}/cuarentena', [LoteController::class, 'cuarentena'])
         ->name('lotes.cuarentena');
+
+    // Kardex de movimientos, solo lectura (RF-020)
+    Route::get('kardex', [KardexController::class, 'index'])->name('kardex.index');
 });
 
 // Administrador y vendedor: clientes

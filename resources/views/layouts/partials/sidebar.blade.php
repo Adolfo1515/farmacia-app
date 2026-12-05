@@ -63,6 +63,20 @@
             'roles' => ['admin', 'bodega'],
         ],
         [
+            'nombre' => 'Kardex',
+            'icono' => 'bi bi-list-columns-reverse',
+            'ruta' => route('kardex.index'),
+            'activo' => request()->routeIs('kardex.*'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
+            'nombre' => 'Ajustes y mermas',
+            'icono' => 'bi bi-sliders',
+            'ruta' => route('ajustes.create'),
+            'activo' => request()->routeIs('ajustes.*'),
+            'roles' => ['admin'],
+        ],
+        [
             'titulo' => 'Mantenedores',
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],

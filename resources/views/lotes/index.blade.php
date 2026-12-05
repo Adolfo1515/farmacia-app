@@ -72,7 +72,7 @@
                                 <th>Semáforo</th>
                                 <th class="text-end">Stock</th>
                                 <th>Estado</th>
-                                <th style="width: 90px;">Acciones</th>
+                                <th style="width: 140px;">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -106,6 +106,17 @@
                                         <span class="badge {{ $lote->color_estado }}">{{ $lote->nombre_estado }}</span>
                                     </td>
                                     <td>
+                                        <div class="d-flex gap-1">
+                                            <a href="{{ route('kardex.index', ['producto_id' => $lote->producto_id, 'lote_id' => $lote->id]) }}"
+                                                class="btn btn-sm btn-light-secondary" title="Ver kardex del lote">
+                                                <i class="bi bi-list-columns-reverse"></i>
+                                            </a>
+                                            @if (auth()->user()->esAdmin())
+                                                <a href="{{ route('ajustes.create', ['lote_id' => $lote->id]) }}"
+                                                    class="btn btn-sm btn-light-primary" title="Ajuste o merma">
+                                                    <i class="bi bi-sliders"></i>
+                                                </a>
+                                            @endif
                                         @if ($lote->estado == 'cuarentena' && !$lote->estaVencido())
                                             <form action="{{ route('lotes.cuarentena', $lote) }}" method="POST"
                                                 data-confirmar="El lote {{ $lote->numero_lote }} volverá a sumar al stock disponible.">
@@ -126,6 +137,7 @@
                                                 </button>
                                             </form>
                                         @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty

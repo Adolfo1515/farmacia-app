@@ -168,4 +168,50 @@ class Inventario
             ]);
         }
     }
+
+    /**
+     * Ajuste de inventario o merma de un lote (RF-021). Lo hace solo el administrador con una justificacion.
+     * Las mermas y el ajuste de salida restan; el ajuste de entrada suma. Nunca deja stock negativo.
+     * Si el lote llega a 0 queda agotado; si un lote agotado vuelve a tener stock, queda activo o vencido.
+     */
+    public static function ajuste($loteId, $tipo, $cantidad, $justificacion, $userId)
+    {
+        // Se bloquea el lote para que una venta al mismo tiempo no lea un stock desactualizado
+        $lote = Lote::with('producto')->lockForUpdate()->findOrFail($loteId);
+
+        if (in_array($tipo, Movimiento::TIPOS_RESTAN)) {
+            if ($cantidad > $lote->stock_actual) {
+                throw ValidationException::withMessages([
+                    'cantidad' => 'El ajuste deja stock negativo: el lote ' . $lote->numero_lote . ' tiene '
+                        . $lote->stock_actual . ' unidades y se quieren descontar ' . $cantidad . '.',
+                ]);
+            }
+
+            $lote->stock_actual = $lote->stock_actual - $cantidad;
+
+            if ($lote->stock_actual == 0) {
+                $lote->estado = Lote::ESTADO_AGOTADO;
+            }
+        } else {
+            $lote->stock_actual = $lote->stock_actual + $cantidad;
+
+            if ($lote->estado == Lote::ESTADO_AGOTADO) {
+                $lote->estado = $lote->estaVencido() ? Lote::ESTADO_VENCIDO : Lote::ESTADO_ACTIVO;
+            }
+        }
+
+        $lote->save();
+
+        Movimiento::create([
+            'producto_id' => $lote->producto_id,
+            'lote_id' => $lote->id,
+            'user_id' => $userId,
+            'tipo' => $tipo,
+            'cantidad' => $cantidad,
+            'saldo' => $lote->stock_actual,
+            'observacion' => $justificacion,
+        ]);
+
+        return $lote;
+    }
 }
