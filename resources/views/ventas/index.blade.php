@@ -24,11 +24,12 @@
                         </div>
                         <div class="col-6 col-md-2">
                             <label for="hasta" class="form-label mb-1">Hasta</label>
-                            <input type="date" name="hasta" id="hasta" class="form-control" value="{{ $hasta }}">
+                            <input type="date" name="hasta" id="hasta" class="form-control" value="{{ $hasta }}"
+                                min="{{ $desde }}">
                         </div>
                         <div class="col-6 col-md-2">
                             <label for="folio" class="form-label mb-1">Folio</label>
-                            <input type="text" name="folio" id="folio" class="form-control" value="{{ $folio }}"
+                            <input type="number" name="folio" id="folio" class="form-control" value="{{ $folio }}" min="1" step="1"
                                 placeholder="N° de folio">
                         </div>
                         @if ($esAdmin)

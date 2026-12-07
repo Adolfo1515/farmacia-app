@@ -219,7 +219,7 @@ class VentaController extends Controller
         foreach ($clientes as $cliente) {
             $resultados[] = [
                 'id' => $cliente->id,
-                'text' => $cliente->rut . ' - ' . $cliente->nombre,
+                'text' => $cliente->rut_formateado . ' - ' . $cliente->nombre,
             ];
         }
 

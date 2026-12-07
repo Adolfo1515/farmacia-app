@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Rules\Rut;
 use Illuminate\Database\Eloquent\Model;
 
 class Proveedor extends Model
@@ -47,5 +48,11 @@ class Proveedor extends Model
     public function getNombreTipoAttribute()
     {
         return self::TIPOS[$this->tipo] ?? $this->tipo;
+    }
+
+    // RUT con puntos para listados y selectores
+    public function getRutFormateadoAttribute()
+    {
+        return Rut::formatear($this->rut);
     }
 }

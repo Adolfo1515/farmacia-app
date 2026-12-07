@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Rules\Rut;
 use Illuminate\Database\Eloquent\Model;
 
 class Cliente extends Model
@@ -24,5 +25,11 @@ class Cliente extends Model
     public function scopeActivos($query)
     {
         return $query->where('estado', true);
+    }
+
+    // RUT con puntos para listados y selectores
+    public function getRutFormateadoAttribute()
+    {
+        return Rut::formatear($this->rut);
     }
 }

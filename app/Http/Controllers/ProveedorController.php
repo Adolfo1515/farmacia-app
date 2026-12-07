@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Proveedor;
 use App\Rules\Rut;
+use App\Rules\Telefono;
 use Illuminate\Http\Request;
 
 class ProveedorController extends Controller
@@ -49,16 +50,19 @@ class ProveedorController extends Controller
         $request->merge([
             'rut' => Rut::normalizar($request->rut),
             'email' => strtolower(trim((string) $request->email)),
+            'telefono' => Telefono::normalizar($request->telefono),
         ]);
 
         $request->validate([
             'rut' => ['required', 'max:12', new Rut, 'unique:proveedores,rut'],
             'razon_social' => 'required|max:150',
             'tipo' => 'required|in:laboratorio,drogueria',
-            'contacto' => 'nullable|max:100',
-            'telefono' => 'nullable|max:20',
+            'contacto' => 'nullable|max:100|regex:/^[\pL\s\'.-]+$/u',
+            'telefono' => ['nullable', 'max:20', new Telefono],
             'email' => 'nullable|email|max:100',
             'direccion' => 'nullable|max:255',
+        ], [
+            'contacto.regex' => 'El contacto solo puede contener letras, espacios, apóstrofo, guion y punto.',
         ]);
 
         Proveedor::create([
@@ -94,16 +98,19 @@ class ProveedorController extends Controller
         $request->merge([
             'rut' => Rut::normalizar($request->rut),
             'email' => strtolower(trim((string) $request->email)),
+            'telefono' => Telefono::normalizar($request->telefono),
         ]);
 
         $request->validate([
             'rut' => ['required', 'max:12', new Rut, 'unique:proveedores,rut,' . $proveedor->id],
             'razon_social' => 'required|max:150',
             'tipo' => 'required|in:laboratorio,drogueria',
-            'contacto' => 'nullable|max:100',
-            'telefono' => 'nullable|max:20',
+            'contacto' => 'nullable|max:100|regex:/^[\pL\s\'.-]+$/u',
+            'telefono' => ['nullable', 'max:20', new Telefono],
             'email' => 'nullable|email|max:100',
             'direccion' => 'nullable|max:255',
+        ], [
+            'contacto.regex' => 'El contacto solo puede contener letras, espacios, apóstrofo, guion y punto.',
         ]);
 
         $proveedor->update([

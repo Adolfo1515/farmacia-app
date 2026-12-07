@@ -50,6 +50,7 @@
     <script src="{{ asset('assets/compiled/js/app.js') }}"></script>
     <script src="{{ asset('assets/extensions/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('assets/extensions/sweetalert2/sweetalert2.all.min.js') }}"></script>
+    <script src="{{ asset('assets/js/formatos.js') }}"></script>
 
     <!-- Mensajes flash -->
     @include('layouts.partials.mensajes')

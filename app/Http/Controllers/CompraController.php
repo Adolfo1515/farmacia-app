@@ -221,26 +221,33 @@ class CompraController extends Controller
         }
 
         $request->merge([
-            'numero_documento' => strtoupper(trim((string) $request->numero_documento)),
+            'numero_documento' => trim((string) $request->numero_documento),
         ]);
+
+        // El vencimiento se acepta hasta 10 anios desde hoy
+        $vencimientoMaximo = now()->addYears(10)->toDateString();
 
         $reglas = [
             'tipo_documento' => 'required|in:factura,guia',
-            'numero_documento' => 'required|max:30',
+            'numero_documento' => 'required|digits_between:1,30',
             'fecha_recepcion' => 'required|date|before_or_equal:today',
         ];
 
-        // Una regla por cada linea de la orden: todas deben venir completas
+        // Una regla por cada linea de la orden: todas deben venir completas.
+        // No se puede recibir mas de lo pedido en la orden
         foreach ($compra->detalles as $detalle) {
             $reglas['lineas.' . $detalle->id . '.numero_lote'] = 'required|max:50';
-            $reglas['lineas.' . $detalle->id . '.fecha_vencimiento'] = 'required|date|after:today';
-            $reglas['lineas.' . $detalle->id . '.cantidad'] = 'required|integer|min:1';
-            $reglas['lineas.' . $detalle->id . '.costo'] = 'required|integer|min:0';
+            $reglas['lineas.' . $detalle->id . '.fecha_vencimiento'] = 'required|date|after:today|before_or_equal:' . $vencimientoMaximo;
+            $reglas['lineas.' . $detalle->id . '.cantidad'] = 'required|integer|min:1|max:' . $detalle->cantidad;
+            $reglas['lineas.' . $detalle->id . '.costo'] = 'required|integer|min:1|max:9999999';
         }
 
         $request->validate($reglas, [
+            'numero_documento.digits_between' => 'El folio solo puede contener números (hasta 30 dígitos).',
             'fecha_recepcion.before_or_equal' => 'La fecha de recepción no puede ser posterior a hoy.',
             'lineas.*.fecha_vencimiento.after' => 'El vencimiento debe ser posterior a hoy.',
+            'lineas.*.fecha_vencimiento.before_or_equal' => 'El vencimiento no puede ser mayor a 10 años desde hoy.',
+            'lineas.*.cantidad.max' => 'La cantidad recibida no puede ser mayor que la pedida (:max).',
         ], [
             'tipo_documento' => 'tipo de documento',
             'numero_documento' => 'folio',
@@ -307,15 +314,21 @@ class CompraController extends Controller
      */
     private function validarOrden(Request $request, $proveedores, $productos)
     {
+        // La fecha de la orden se acepta desde un anio atras hasta un anio adelante
+        $fechaDesde = now()->subYear()->toDateString();
+        $fechaHasta = now()->addYear()->toDateString();
+
         $request->validate([
             'proveedor_id' => 'required|in:' . $proveedores,
-            'fecha' => 'required|date',
+            'fecha' => 'required|date|after_or_equal:' . $fechaDesde . '|before_or_equal:' . $fechaHasta,
             'observacion' => 'nullable|max:1000',
             'detalle' => 'required|array|min:1',
             'detalle.*.producto_id' => 'required|distinct|in:' . $productos,
-            'detalle.*.cantidad' => 'required|integer|min:1',
-            'detalle.*.costo' => 'required|integer|min:0',
+            'detalle.*.cantidad' => 'required|integer|min:1|max:100000',
+            'detalle.*.costo' => 'required|integer|min:1|max:9999999',
         ], [
+            'fecha.after_or_equal' => 'La fecha de la orden no puede ser anterior a un año.',
+            'fecha.before_or_equal' => 'La fecha de la orden no puede ser posterior a un año.',
             'detalle.required' => 'Debe agregar al menos un medicamento a la orden.',
             'detalle.*.producto_id.distinct' => 'El medicamento está repetido en la orden.',
         ], [

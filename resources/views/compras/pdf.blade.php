@@ -96,7 +96,7 @@
         </tr>
         <tr>
             <td><strong>RUT:</strong></td>
-            <td>{{ $compra->proveedor->rut }}</td>
+            <td>{{ $compra->proveedor->rut_formateado }}</td>
             <td><strong>Emitida por:</strong></td>
             <td>{{ $compra->user->name }}</td>
         </tr>

@@ -47,7 +47,7 @@
                         <tbody>
                             @forelse ($clientes as $cliente)
                                 <tr>
-                                    <td>{{ $cliente->rut }}</td>
+                                    <td>{{ $cliente->rut_formateado }}</td>
                                     <td>{{ $cliente->nombre }}</td>
                                     <td>{{ $cliente->telefono }}</td>
                                     <td>{{ $cliente->email }}</td>

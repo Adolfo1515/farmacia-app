@@ -49,10 +49,12 @@ class UsuarioController extends Controller
         ]);
 
         $request->validate([
-            'name' => 'required|max:100',
+            'name' => 'required|max:100|regex:/^[\pL\s\'.-]+$/u',
             'email' => 'required|email|max:100|unique:users,email',
             'rol' => 'required|in:admin,vendedor,bodega',
             'password' => 'required|min:8|confirmed',
+        ], [
+            'name.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
         ]);
 
         $usuario = User::create([
@@ -89,10 +91,12 @@ class UsuarioController extends Controller
         ]);
 
         $request->validate([
-            'name' => 'required|max:100',
+            'name' => 'required|max:100|regex:/^[\pL\s\'.-]+$/u',
             'email' => 'required|email|max:100|unique:users,email,' . $usuario->id,
             'rol' => 'required|in:admin,vendedor,bodega',
             'password' => 'nullable|min:8|confirmed',
+        ], [
+            'name.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
         ]);
 
         // El administrador no puede quitarse a si mismo el rol de administrador

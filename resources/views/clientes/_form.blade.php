@@ -6,7 +6,8 @@
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-card-text"></i></span>
                 <input type="text" name="rut" id="rut" class="form-control @error('rut') is-invalid @enderror"
-                    value="{{ old('rut', $cliente->rut ?? '') }}" placeholder="12.345.678-5" maxlength="12">
+                    value="{{ old('rut', $cliente->rut_formateado ?? '') }}" placeholder="12.345.678-5" maxlength="12"
+                    data-formato="rut" required>
             </div>
             @error('rut')
                 <small class="text-danger">{{ $message }}</small>
@@ -20,7 +21,8 @@
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-person"></i></span>
                 <input type="text" name="nombre" id="nombre" class="form-control @error('nombre') is-invalid @enderror"
-                    value="{{ old('nombre', $cliente->nombre ?? '') }}" placeholder="Nombre y apellido">
+                    value="{{ old('nombre', $cliente->nombre ?? '') }}" placeholder="Nombre y apellido" maxlength="150"
+                    pattern="[\p{L} '.\-]+" title="Solo letras, espacios, apóstrofo, guion y punto" required>
             </div>
             @error('nombre')
                 <small class="text-danger">{{ $message }}</small>
@@ -37,7 +39,8 @@
                 <span class="input-group-text"><i class="bi bi-telephone"></i></span>
                 <input type="text" name="telefono" id="telefono"
                     class="form-control @error('telefono') is-invalid @enderror"
-                    value="{{ old('telefono', $cliente->telefono ?? '') }}" placeholder="+56 9 1234 5678">
+                    value="{{ old('telefono', $cliente->telefono ?? '') }}" placeholder="+56 9 1234 5678" maxlength="15"
+                    data-formato="telefono">
             </div>
             @error('telefono')
                 <small class="text-danger">{{ $message }}</small>
@@ -51,7 +54,7 @@
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                 <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror"
-                    value="{{ old('email', $cliente->email ?? '') }}" placeholder="correo@ejemplo.cl">
+                    value="{{ old('email', $cliente->email ?? '') }}" placeholder="correo@ejemplo.cl" maxlength="100">
             </div>
             @error('email')
                 <small class="text-danger">{{ $message }}</small>

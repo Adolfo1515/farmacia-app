@@ -9,7 +9,7 @@
         <span class="input-group-text"><i class="bi bi-building"></i></span>
         <input type="text" name="nombre" id="{{ $prefijo }}_nombre"
             class="form-control {{ $mostrarErrores && $errors->has('nombre') ? 'is-invalid' : '' }}"
-            value="{{ $mostrarErrores ? old('nombre') : '' }}" placeholder="Ej: Laboratorio Chile">
+            value="{{ $mostrarErrores ? old('nombre') : '' }}" placeholder="Ej: Laboratorio Chile" maxlength="100" required>
     </div>
     @if ($mostrarErrores)
         @error('nombre')

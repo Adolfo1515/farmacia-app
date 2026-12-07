@@ -9,7 +9,7 @@
         <span class="input-group-text"><i class="bi bi-tags"></i></span>
         <input type="text" name="nombre" id="{{ $prefijo }}_nombre"
             class="form-control {{ $mostrarErrores && $errors->has('nombre') ? 'is-invalid' : '' }}"
-            value="{{ $mostrarErrores ? old('nombre') : '' }}" placeholder="Ej: Analgésicos">
+            value="{{ $mostrarErrores ? old('nombre') : '' }}" placeholder="Ej: Analgésicos" maxlength="100" required>
     </div>
     @if ($mostrarErrores)
         @error('nombre')
@@ -22,7 +22,7 @@
     <label for="{{ $prefijo }}_descripcion">Descripción</label>
     <textarea name="descripcion" id="{{ $prefijo }}_descripcion" rows="2"
         class="form-control {{ $mostrarErrores && $errors->has('descripcion') ? 'is-invalid' : '' }}"
-        placeholder="Opcional">{{ $mostrarErrores ? old('descripcion') : '' }}</textarea>
+        placeholder="Opcional" maxlength="255">{{ $mostrarErrores ? old('descripcion') : '' }}</textarea>
     @if ($mostrarErrores)
         @error('descripcion')
             <small class="text-danger">{{ $message }}</small>

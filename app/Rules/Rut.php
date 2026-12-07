@@ -33,6 +33,20 @@ class Rut implements ValidationRule
         return $numero . '-' . $dv;
     }
 
+    // RUT con puntos para mostrar en pantalla: 12.345.678-9
+    public static function formatear($rut)
+    {
+        $rut = self::normalizar($rut);
+
+        if (strpos($rut, '-') === false) {
+            return $rut;
+        }
+
+        list($numero, $dv) = explode('-', $rut);
+
+        return number_format((int) $numero, 0, ',', '.') . '-' . $dv;
+    }
+
     public static function esValido($rut)
     {
         $rut = self::normalizar($rut);

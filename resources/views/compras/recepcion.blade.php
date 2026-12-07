@@ -7,7 +7,7 @@
         <h3>Recepcionar orden {{ $compra->numero }}</h3>
         <p class="text-subtitle text-muted">
             {{ $compra->proveedor->razon_social }} · Orden del {{ $compra->fecha->format('d-m-Y') }}.
-            Registre el documento y los datos del lote de cada medicamento. El vencimiento debe ser posterior a hoy.
+            Registre el documento y los datos del lote de cada medicamento. El vencimiento debe ser posterior a hoy y la cantidad recibida no puede superar la pedida.
         </p>
     </div>
 
@@ -28,7 +28,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-receipt"></i></span>
                                     <select name="tipo_documento" id="tipo_documento"
-                                        class="form-select @error('tipo_documento') is-invalid @enderror">
+                                        class="form-select @error('tipo_documento') is-invalid @enderror" required>
                                         <option value="">Seleccione...</option>
                                         @foreach ($documentos as $valor => $nombre)
                                             <option value="{{ $valor }}" @selected(old('tipo_documento') == $valor)>{{ $nombre }}</option>
@@ -48,7 +48,8 @@
                                     <span class="input-group-text"><i class="bi bi-hash"></i></span>
                                     <input type="text" name="numero_documento" id="numero_documento" maxlength="30"
                                         class="form-control @error('numero_documento') is-invalid @enderror"
-                                        value="{{ old('numero_documento') }}" placeholder="N° del documento">
+                                        value="{{ old('numero_documento') }}" placeholder="Solo números"
+                                        inputmode="numeric" pattern="\d{1,30}" title="Solo números" required>
                                 </div>
                                 @error('numero_documento')
                                     <small class="text-danger">{{ $message }}</small>
@@ -63,7 +64,7 @@
                                     <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
                                     <input type="date" name="fecha_recepcion" id="fecha_recepcion" max="{{ date('Y-m-d') }}"
                                         class="form-control @error('fecha_recepcion') is-invalid @enderror"
-                                        value="{{ old('fecha_recepcion', date('Y-m-d')) }}">
+                                        value="{{ old('fecha_recepcion', date('Y-m-d')) }}" required>
                                 </div>
                                 @error('fecha_recepcion')
                                     <small class="text-danger">{{ $message }}</small>
@@ -107,14 +108,14 @@
                                         <td>
                                             <input type="text" name="lineas[{{ $detalle->id }}][numero_lote]" maxlength="50"
                                                 class="form-control @error($campo . '.numero_lote') is-invalid @enderror"
-                                                value="{{ old($campo . '.numero_lote') }}">
+                                                value="{{ old($campo . '.numero_lote') }}" required>
                                             @error($campo . '.numero_lote')
                                                 <small class="text-danger">{{ $message }}</small>
                                             @enderror
                                         </td>
                                         <td>
                                             <input type="date" name="lineas[{{ $detalle->id }}][fecha_vencimiento]"
-                                                min="{{ now()->addDay()->format('Y-m-d') }}"
+                                                min="{{ now()->addDay()->format('Y-m-d') }}" max="{{ now()->addYears(10)->format('Y-m-d') }}" required
                                                 class="form-control @error($campo . '.fecha_vencimiento') is-invalid @enderror"
                                                 value="{{ old($campo . '.fecha_vencimiento') }}">
                                             @error($campo . '.fecha_vencimiento')
@@ -122,7 +123,8 @@
                                             @enderror
                                         </td>
                                         <td>
-                                            <input type="number" name="lineas[{{ $detalle->id }}][cantidad]" min="1" step="1"
+                                            <input type="number" name="lineas[{{ $detalle->id }}][cantidad]" min="1"
+                                                max="{{ $detalle->cantidad }}" step="1" required
                                                 class="form-control input-cantidad @error($campo . '.cantidad') is-invalid @enderror"
                                                 value="{{ old($campo . '.cantidad', $detalle->cantidad) }}">
                                             @error($campo . '.cantidad')
@@ -130,7 +132,8 @@
                                             @enderror
                                         </td>
                                         <td>
-                                            <input type="number" name="lineas[{{ $detalle->id }}][costo]" min="0" step="1"
+                                            <input type="number" name="lineas[{{ $detalle->id }}][costo]" min="1"
+                                                max="9999999" step="1" required
                                                 class="form-control input-costo @error($campo . '.costo') is-invalid @enderror"
                                                 value="{{ old($campo . '.costo', (int) $detalle->costo_unitario) }}">
                                             @error($campo . '.costo')

@@ -58,7 +58,7 @@
                             </tr>
                             <tr>
                                 <th>Cliente</th>
-                                <td>{{ $venta->cliente ? $venta->cliente->rut . ' - ' . $venta->cliente->nombre : '-' }}</td>
+                                <td>{{ $venta->cliente ? $venta->cliente->rut_formateado . ' - ' . $venta->cliente->nombre : '-' }}</td>
                             </tr>
                         </table>
                     </div>

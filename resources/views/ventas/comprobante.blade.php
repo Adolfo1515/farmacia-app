@@ -130,7 +130,7 @@
             </tr>
             <tr>
                 <td>RUT:</td>
-                <td class="derecha">{{ $venta->cliente->rut }}</td>
+                <td class="derecha">{{ $venta->cliente->rut_formateado }}</td>
             </tr>
         @endif
     </table>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cliente;
 use App\Rules\Rut;
+use App\Rules\Telefono;
 use Illuminate\Http\Request;
 
 class ClienteController extends Controller
@@ -47,13 +48,16 @@ class ClienteController extends Controller
         $request->merge([
             'rut' => Rut::normalizar($request->rut),
             'email' => strtolower(trim((string) $request->email)),
+            'telefono' => Telefono::normalizar($request->telefono),
         ]);
 
         $request->validate([
             'rut' => ['required', 'max:12', new Rut, 'unique:clientes,rut'],
-            'nombre' => 'required|max:150',
-            'telefono' => 'nullable|max:20',
+            'nombre' => 'required|max:150|regex:/^[\pL\s\'.-]+$/u',
+            'telefono' => ['nullable', 'max:20', new Telefono],
             'email' => 'nullable|email|max:100',
+        ], [
+            'nombre.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
         ]);
 
         Cliente::create([
@@ -84,13 +88,16 @@ class ClienteController extends Controller
         $request->merge([
             'rut' => Rut::normalizar($request->rut),
             'email' => strtolower(trim((string) $request->email)),
+            'telefono' => Telefono::normalizar($request->telefono),
         ]);
 
         $request->validate([
             'rut' => ['required', 'max:12', new Rut, 'unique:clientes,rut,' . $cliente->id],
-            'nombre' => 'required|max:150',
-            'telefono' => 'nullable|max:20',
+            'nombre' => 'required|max:150|regex:/^[\pL\s\'.-]+$/u',
+            'telefono' => ['nullable', 'max:20', new Telefono],
             'email' => 'nullable|email|max:100',
+        ], [
+            'nombre.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
         ]);
 
         $cliente->update([

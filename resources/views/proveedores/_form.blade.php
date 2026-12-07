@@ -6,7 +6,8 @@
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-card-text"></i></span>
                 <input type="text" name="rut" id="rut" class="form-control @error('rut') is-invalid @enderror"
-                    value="{{ old('rut', $proveedor->rut ?? '') }}" placeholder="76.123.456-0" maxlength="12">
+                    value="{{ old('rut', $proveedor->rut_formateado ?? '') }}" placeholder="76.123.456-0" maxlength="12"
+                    data-formato="rut" required>
             </div>
             @error('rut')
                 <small class="text-danger">{{ $message }}</small>
@@ -21,7 +22,7 @@
                 <span class="input-group-text"><i class="bi bi-building"></i></span>
                 <input type="text" name="razon_social" id="razon_social"
                     class="form-control @error('razon_social') is-invalid @enderror"
-                    value="{{ old('razon_social', $proveedor->razon_social ?? '') }}" placeholder="Nombre de la empresa">
+                    value="{{ old('razon_social', $proveedor->razon_social ?? '') }}" placeholder="Nombre de la empresa" maxlength="150" required>
             </div>
             @error('razon_social')
                 <small class="text-danger">{{ $message }}</small>
@@ -34,7 +35,7 @@
             <label for="tipo">Tipo (*)</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-diagram-3"></i></span>
-                <select name="tipo" id="tipo" class="form-select @error('tipo') is-invalid @enderror">
+                <select name="tipo" id="tipo" class="form-select @error('tipo') is-invalid @enderror" required>
                     @foreach ($tipos as $valor => $nombre)
                         <option value="{{ $valor }}" @selected(old('tipo', $proveedor->tipo ?? 'drogueria') == $valor)>
                             {{ $nombre }}
@@ -57,7 +58,8 @@
                 <span class="input-group-text"><i class="bi bi-person"></i></span>
                 <input type="text" name="contacto" id="contacto"
                     class="form-control @error('contacto') is-invalid @enderror"
-                    value="{{ old('contacto', $proveedor->contacto ?? '') }}" placeholder="Nombre del ejecutivo">
+                    value="{{ old('contacto', $proveedor->contacto ?? '') }}" placeholder="Nombre del ejecutivo" maxlength="100"
+                    pattern="[\p{L} '.\-]+" title="Solo letras, espacios, apóstrofo, guion y punto">
             </div>
             @error('contacto')
                 <small class="text-danger">{{ $message }}</small>
@@ -72,7 +74,8 @@
                 <span class="input-group-text"><i class="bi bi-telephone"></i></span>
                 <input type="text" name="telefono" id="telefono"
                     class="form-control @error('telefono') is-invalid @enderror"
-                    value="{{ old('telefono', $proveedor->telefono ?? '') }}" placeholder="+56 9 1234 5678">
+                    value="{{ old('telefono', $proveedor->telefono ?? '') }}" placeholder="+56 9 1234 5678" maxlength="15"
+                    data-formato="telefono">
             </div>
             @error('telefono')
                 <small class="text-danger">{{ $message }}</small>
@@ -86,7 +89,7 @@
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                 <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror"
-                    value="{{ old('email', $proveedor->email ?? '') }}" placeholder="correo@ejemplo.cl">
+                    value="{{ old('email', $proveedor->email ?? '') }}" placeholder="correo@ejemplo.cl" maxlength="100">
             </div>
             @error('email')
                 <small class="text-danger">{{ $message }}</small>
@@ -100,7 +103,7 @@
     <div class="input-group">
         <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
         <input type="text" name="direccion" id="direccion" class="form-control @error('direccion') is-invalid @enderror"
-            value="{{ old('direccion', $proveedor->direccion ?? '') }}" placeholder="Calle, número y comuna">
+            value="{{ old('direccion', $proveedor->direccion ?? '') }}" placeholder="Calle, número y comuna" maxlength="255">
     </div>
     @error('direccion')
         <small class="text-danger">{{ $message }}</small>

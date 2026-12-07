@@ -49,7 +49,7 @@
                         <tbody>
                             @forelse ($proveedores as $proveedor)
                                 <tr>
-                                    <td>{{ $proveedor->rut }}</td>
+                                    <td>{{ $proveedor->rut_formateado }}</td>
                                     <td>{{ $proveedor->razon_social }}</td>
                                     <td>{{ $proveedor->nombre_tipo }}</td>
                                     <td>{{ $proveedor->contacto }}</td>

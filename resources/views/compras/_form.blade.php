@@ -20,11 +20,11 @@
     <div class="col-md-6">
         <div class="form-group mb-3">
             <label for="proveedor_id">Proveedor (*)</label>
-            <select name="proveedor_id" id="proveedor_id" class="form-select @error('proveedor_id') is-invalid @enderror">
+            <select name="proveedor_id" id="proveedor_id" class="form-select @error('proveedor_id') is-invalid @enderror" required>
                 <option value="">Seleccione...</option>
                 @foreach ($proveedores as $proveedor)
                     <option value="{{ $proveedor->id }}" @selected(old('proveedor_id', $compra->proveedor_id ?? '') == $proveedor->id)>
-                        {{ $proveedor->rut }} - {{ $proveedor->razon_social }}{{ $proveedor->estado ? '' : ' (inactivo)' }}
+                        {{ $proveedor->rut_formateado }} - {{ $proveedor->razon_social }}{{ $proveedor->estado ? '' : ' (inactivo)' }}
                     </option>
                 @endforeach
             </select>
@@ -40,6 +40,7 @@
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
                 <input type="date" name="fecha" id="fecha" class="form-control @error('fecha') is-invalid @enderror"
+                    min="{{ now()->subYear()->format('Y-m-d') }}" max="{{ now()->addYear()->format('Y-m-d') }}" required
                     value="{{ old('fecha', isset($compra) ? $compra->fecha->format('Y-m-d') : date('Y-m-d')) }}">
             </div>
             @error('fecha')
@@ -52,7 +53,7 @@
 <div class="form-group mb-3">
     <label for="observacion">Observación</label>
     <textarea name="observacion" id="observacion" rows="2" class="form-control @error('observacion') is-invalid @enderror"
-        placeholder="Condiciones de entrega, contacto, etc.">{{ old('observacion', $compra->observacion ?? '') }}</textarea>
+        placeholder="Condiciones de entrega, contacto, etc." maxlength="1000">{{ old('observacion', $compra->observacion ?? '') }}</textarea>
     @error('observacion')
         <small class="text-danger">{{ $message }}</small>
     @enderror
@@ -79,7 +80,7 @@
             @foreach ($lineas as $i => $linea)
                 <tr>
                     <td>
-                        <select name="detalle[{{ $i }}][producto_id]" class="form-select select-producto">
+                        <select name="detalle[{{ $i }}][producto_id]" class="form-select select-producto" required>
                             <option value="">Seleccione...</option>
                             @foreach ($productos as $producto)
                                 <option value="{{ $producto->id }}" data-costo="{{ (int) $producto->costo_neto }}"
@@ -94,14 +95,14 @@
                     </td>
                     <td>
                         <input type="number" name="detalle[{{ $i }}][cantidad]" class="form-control input-cantidad" min="1"
-                            step="1" value="{{ $linea['cantidad'] ?? '' }}">
+                            max="100000" step="1" required value="{{ $linea['cantidad'] ?? '' }}">
                         @error('detalle.' . $i . '.cantidad')
                             <small class="text-danger">{{ $message }}</small>
                         @enderror
                     </td>
                     <td>
-                        <input type="number" name="detalle[{{ $i }}][costo]" class="form-control input-costo" min="0"
-                            step="1" value="{{ $linea['costo'] ?? '' }}" placeholder="Neto">
+                        <input type="number" name="detalle[{{ $i }}][costo]" class="form-control input-costo" min="1"
+                            max="9999999" step="1" required value="{{ $linea['costo'] ?? '' }}" placeholder="Neto">
                         @error('detalle.' . $i . '.costo')
                             <small class="text-danger">{{ $message }}</small>
                         @enderror
@@ -133,7 +134,7 @@
 <template id="fila-modelo">
     <tr>
         <td>
-            <select name="detalle[__i__][producto_id]" class="form-select select-producto">
+            <select name="detalle[__i__][producto_id]" class="form-select select-producto" required>
                 <option value="">Seleccione...</option>
                 @foreach ($productos as $producto)
                     <option value="{{ $producto->id }}" data-costo="{{ (int) $producto->costo_neto }}">
@@ -143,10 +144,10 @@
             </select>
         </td>
         <td>
-            <input type="number" name="detalle[__i__][cantidad]" class="form-control input-cantidad" min="1" step="1" value="1">
+            <input type="number" name="detalle[__i__][cantidad]" class="form-control input-cantidad" min="1" max="100000" step="1" value="1" required>
         </td>
         <td>
-            <input type="number" name="detalle[__i__][costo]" class="form-control input-costo" min="0" step="1" placeholder="Neto">
+            <input type="number" name="detalle[__i__][costo]" class="form-control input-costo" min="1" max="9999999" step="1" placeholder="Neto" required>
         </td>
         <td class="text-end align-middle subtotal">$0</td>
         <td class="align-middle">

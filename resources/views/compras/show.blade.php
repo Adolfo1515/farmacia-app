@@ -51,7 +51,7 @@
                             </tr>
                             <tr>
                                 <th>RUT</th>
-                                <td>{{ $compra->proveedor->rut }}</td>
+                                <td>{{ $compra->proveedor->rut_formateado }}</td>
                             </tr>
                             <tr>
                                 <th>Fecha de la orden</th>

@@ -56,7 +56,7 @@
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label for="cantidad" class="form-label">Cantidad <span class="text-danger">*</span></label>
-                                    <input type="number" name="cantidad" id="cantidad" class="form-control" min="1" step="1"
+                                    <input type="number" name="cantidad" id="cantidad" class="form-control" min="1" max="100000" step="1"
                                         value="{{ old('cantidad') }}" required>
                                 </div>
                             </div>
