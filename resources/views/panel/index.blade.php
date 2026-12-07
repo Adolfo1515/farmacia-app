@@ -87,6 +87,9 @@
                                     <th>Laboratorio</th>
                                     <th class="text-end">Stock disponible</th>
                                     <th class="text-end">Stock mínimo</th>
+                                    <th class="text-end">En cuarentena</th>
+                                    <th class="text-end">Vencido</th>
+                                    <th>Situación</th>
                                     <th style="width: 80px;">Lotes</th>
                                 </tr>
                             </thead>
@@ -102,6 +105,15 @@
                                         <td>{{ $producto->laboratorio->nombre }}</td>
                                         <td class="text-end text-danger fw-bold">{{ $producto->stock_disponible }}</td>
                                         <td class="text-end">{{ $producto->stock_minimo }}</td>
+                                        <td class="text-end">{{ (int) $producto->stock_cuarentena }}</td>
+                                        <td class="text-end">{{ (int) $producto->stock_vencido }}</td>
+                                        <td>
+                                            @if ($producto->stock_disponible == 0)
+                                                <span class="badge bg-danger">Sin stock</span>
+                                            @else
+                                                <span class="badge bg-warning">Bajo mínimo</span>
+                                            @endif
+                                        </td>
                                         <td>
                                             <a href="{{ route('lotes.index', ['producto_id' => $producto->id]) }}"
                                                 class="btn btn-sm btn-info" title="Ver lotes">
@@ -111,7 +123,53 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">No hay medicamentos con stock crítico.</td>
+                                        <td colspan="9" class="text-center text-muted py-4">No hay medicamentos con stock crítico.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="card-title mb-0">Medicamentos con lotes en cuarentena</h4>
+                    <a href="{{ route('lotes.index', ['estado' => 'cuarentena']) }}" class="btn btn-sm btn-light-primary">Ver lotes</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Lote</th>
+                                    <th>Medicamento</th>
+                                    <th>Vencimiento</th>
+                                    <th class="text-end">Unidades</th>
+                                    <th style="width: 80px;">Lotes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($lotesEnCuarentena as $lote)
+                                    <tr>
+                                        <td>{{ $lote->numero_lote }}</td>
+                                        <td>
+                                            {{ $lote->producto->nombre }}
+                                            <br>
+                                            <small class="text-muted">{{ $lote->producto->codigo }}</small>
+                                        </td>
+                                        <td>{{ $lote->fecha_vencimiento->format('d/m/Y') }}</td>
+                                        <td class="text-end">{{ $lote->stock_actual }}</td>
+                                        <td>
+                                            <a href="{{ route('lotes.index', ['producto_id' => $lote->producto_id, 'estado' => 'cuarentena']) }}"
+                                                class="btn btn-sm btn-info" title="Ver lotes">
+                                                <i class="bi bi-box-seam"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">No hay lotes en cuarentena.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -161,10 +219,14 @@
         @if (!$verInventario)
             <div class="card">
                 <div class="card-body">
-                    <p class="mb-0">
-                        Desde el menú lateral puede acceder a los módulos habilitados para su rol.
-                        El punto de venta se habilitará en la próxima etapa.
-                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ route('ventas.create') }}" class="btn btn-primary">
+                            <i class="bi bi-cart-plus"></i> Nueva venta
+                        </a>
+                        <a href="{{ route('ventas.index') }}" class="btn btn-light-primary">
+                            <i class="bi bi-receipt"></i> Ventas
+                        </a>
+                    </div>
                 </div>
             </div>
         @endif

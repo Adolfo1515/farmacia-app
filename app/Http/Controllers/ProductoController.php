@@ -15,42 +15,18 @@ class ProductoController extends Controller
     public function index(Request $request)
     {
         $buscar = trim((string) $request->input('buscar'));
-        $categoriaId = $request->input('categoria_id');
-        $laboratorioId = $request->input('laboratorio_id');
-        $condicion = $request->input('condicion_venta');
 
+        // Un solo campo de busqueda para todos los criterios (RF-007)
         $productos = Producto::with('categoria', 'laboratorio')
             ->conStock()
             ->when($buscar, function ($query) use ($buscar) {
-                $query->where(function ($q) use ($buscar) {
-                    $q->where('nombre', 'like', "%$buscar%")
-                        ->orWhere('principio_activo', 'like', "%$buscar%")
-                        ->orWhere('codigo', 'like', "%$buscar%")
-                        ->orWhere('codigo_barra', 'like', "%$buscar%");
-                });
-            })
-            ->when($categoriaId, function ($query) use ($categoriaId) {
-                $query->where('categoria_id', $categoriaId);
-            })
-            ->when($laboratorioId, function ($query) use ($laboratorioId) {
-                $query->where('laboratorio_id', $laboratorioId);
-            })
-            ->when($condicion, function ($query) use ($condicion) {
-                $query->where('condicion_venta', $condicion);
+                $this->filtrarBusqueda($query, $buscar);
             })
             ->orderBy('id', 'desc')
             ->paginate(10)
             ->withQueryString();
 
-        // En los filtros se muestran todas, incluso las inactivas
-        $categorias = Categoria::orderBy('nombre')->get(['id', 'nombre']);
-        $laboratorios = Laboratorio::orderBy('nombre')->get(['id', 'nombre']);
-        $condiciones = Producto::CONDICIONES;
-
-        return view('productos.index', compact(
-            'productos', 'categorias', 'laboratorios', 'condiciones',
-            'buscar', 'categoriaId', 'laboratorioId', 'condicion'
-        ));
+        return view('productos.index', compact('productos', 'buscar'));
     }
 
     /**
@@ -87,9 +63,11 @@ class ProductoController extends Controller
             'categoria_id' => 'required|in:' . $categorias,
             'laboratorio_id' => 'required|in:' . $laboratorios,
             'condicion_venta' => 'required|in:directa,receta,receta_retenida',
-            'costo_neto' => 'required|integer|min:0',
-            'precio_venta' => 'required|integer|min:1',
-            'stock_minimo' => 'required|integer|min:0',
+            'costo_neto' => 'required|integer|min:0|max:9999999',
+            'precio_venta' => 'required|integer|min:1|max:9999999|gte:costo_neto',
+            'stock_minimo' => 'required|integer|min:0|max:100000',
+        ], [
+            'precio_venta.gte' => 'El precio de venta no puede ser menor que el costo neto.',
         ]);
 
         Producto::create([
@@ -161,9 +139,11 @@ class ProductoController extends Controller
             'categoria_id' => 'required|in:' . $categorias,
             'laboratorio_id' => 'required|in:' . $laboratorios,
             'condicion_venta' => 'required|in:directa,receta,receta_retenida',
-            'costo_neto' => 'required|integer|min:0',
-            'precio_venta' => 'required|integer|min:1',
-            'stock_minimo' => 'required|integer|min:0',
+            'costo_neto' => 'required|integer|min:0|max:9999999',
+            'precio_venta' => 'required|integer|min:1|max:9999999|gte:costo_neto',
+            'stock_minimo' => 'required|integer|min:0|max:100000',
+        ], [
+            'precio_venta.gte' => 'El precio de venta no puede ser menor que el costo neto.',
         ]);
 
         $producto->update([
@@ -200,7 +180,7 @@ class ProductoController extends Controller
     }
 
     /**
-     * Buscador por nombre comercial, codigo de barras o principio activo (RF-007).
+     * Buscador con el mismo criterio del catalogo (RF-007).
      * Ademas de las coincidencias, lista los bioequivalentes (mismo principio activo).
      */
     public function buscar(Request $request)
@@ -212,10 +192,7 @@ class ProductoController extends Controller
         if ($buscar != '') {
             $coincidencias = Producto::activos()
                 ->where(function ($q) use ($buscar) {
-                    $q->where('nombre', 'like', "%$buscar%")
-                        ->orWhere('principio_activo', 'like', "%$buscar%")
-                        ->orWhere('codigo', $buscar)
-                        ->orWhere('codigo_barra', $buscar);
+                    $this->filtrarBusqueda($q, $buscar);
                 })
                 ->get(['id', 'principio_activo']);
 
@@ -232,6 +209,37 @@ class ProductoController extends Controller
         }
 
         return view('productos.buscar', compact('productos', 'encontrados', 'buscar'));
+    }
+
+    /**
+     * Busca el texto en nombre, principio activo, SKU, codigo de barras, laboratorio,
+     * familia y condicion de venta (por su nombre en pantalla).
+     */
+    private function filtrarBusqueda($query, $buscar)
+    {
+        $condiciones = [];
+        foreach (Producto::CONDICIONES as $valor => $nombre) {
+            if (mb_stripos($nombre, $buscar) !== false) {
+                $condiciones[] = $valor;
+            }
+        }
+
+        $query->where(function ($q) use ($buscar, $condiciones) {
+            $q->where('nombre', 'like', "%$buscar%")
+                ->orWhere('principio_activo', 'like', "%$buscar%")
+                ->orWhere('codigo', 'like', "%$buscar%")
+                ->orWhere('codigo_barra', 'like', "%$buscar%")
+                ->orWhereHas('laboratorio', function ($l) use ($buscar) {
+                    $l->where('nombre', 'like', "%$buscar%");
+                })
+                ->orWhereHas('categoria', function ($c) use ($buscar) {
+                    $c->where('nombre', 'like', "%$buscar%");
+                });
+
+            if ($condiciones) {
+                $q->orWhereIn('condicion_venta', $condiciones);
+            }
+        });
     }
 
     /**

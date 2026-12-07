@@ -27,6 +27,7 @@ class PanelController extends Controller
         $lotesVencidos = 0;
         $lotesCuarentena = 0;
         $stockCritico = collect();
+        $lotesEnCuarentena = collect();
 
         // Resumen solo para el administrador
         if ($usuario->esAdmin()) {
@@ -52,9 +53,22 @@ class PanelController extends Controller
             $lotesVencidos = Lote::estadoActual(Lote::ESTADO_VENCIDO)->where('stock_actual', '>', 0)->count();
             $lotesCuarentena = Lote::estadoActual(Lote::ESTADO_CUARENTENA)->count();
 
-            // Medicamentos activos con stock disponible igual o bajo su minimo
+            // Lotes en cuarentena con su medicamento, para saber cuales son
+            $lotesEnCuarentena = Lote::estadoActual(Lote::ESTADO_CUARENTENA)
+                ->with('producto')
+                ->orderBy('fecha_vencimiento')
+                ->get();
+
+            // Medicamentos activos con stock disponible igual o bajo su minimo.
+            // Tambien se suman las unidades en cuarentena y vencidas para explicar el stock bajo
             $stockCritico = Producto::activos()
                 ->conStock()
+                ->withSum(['lotes as stock_cuarentena' => function ($q) {
+                    $q->estadoActual(Lote::ESTADO_CUARENTENA);
+                }], 'stock_actual')
+                ->withSum(['lotes as stock_vencido' => function ($q) {
+                    $q->estadoActual(Lote::ESTADO_VENCIDO);
+                }], 'stock_actual')
                 ->with('laboratorio')
                 ->orderBy('nombre')
                 ->get()
@@ -73,7 +87,8 @@ class PanelController extends Controller
             'lotesPorColor',
             'lotesVencidos',
             'lotesCuarentena',
-            'stockCritico'
+            'stockCritico',
+            'lotesEnCuarentena'
         ));
     }
 }

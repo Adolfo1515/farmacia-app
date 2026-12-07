@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-heading">
         <h3>Buscar medicamento</h3>
-        <p class="text-subtitle text-muted">Por nombre comercial, código de barras o principio activo. Se listan también las alternativas con el mismo principio activo.</p>
+        <p class="text-subtitle text-muted">Por nombre comercial, principio activo, SKU, código de barras, laboratorio, familia o condición de venta. Se listan también las alternativas con el mismo principio activo.</p>
     </div>
 
     <section class="section">
@@ -17,7 +17,7 @@
                         <div class="col-12 col-md-8">
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                <input type="text" name="buscar" id="buscar" class="form-control" value="{{ $buscar }}"
+                                <input type="text" name="buscar" id="buscar" class="form-control" value="{{ $buscar }}" maxlength="150"
                                     placeholder="Ej. Paracetamol, Kitadol o 7800000000000" autofocus>
                             </div>
                         </div>
