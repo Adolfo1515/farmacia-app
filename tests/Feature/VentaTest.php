@@ -198,12 +198,44 @@ class VentaTest extends TestCase
         $this->assertDatabaseCount('ventas', 0);
 
         $this->vender([
-            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 1, 'numero_receta' => 'RR-12345']],
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 1, 'numero_receta' => '12345']],
             'medio_pago' => 'debito',
         ])->assertOk();
 
-        $this->assertDatabaseHas('venta_detalles', ['producto_id' => $producto->id, 'numero_receta' => 'RR-12345']);
+        $this->assertDatabaseHas('venta_detalles', ['producto_id' => $producto->id, 'numero_receta' => '12345']);
         $this->assertDatabaseHas('ventas', ['folio' => 1, 'medio_pago' => 'debito', 'monto_recibido' => null, 'vuelto' => 0]);
+    }
+
+    // RF-015: el numero de receta solo admite digitos
+    public function test_receta_con_letras_es_rechazada()
+    {
+        $producto = $this->crearProducto(5000, Producto::CONDICION_RECETA_RETENIDA);
+        $lote = $this->crearLote($producto, 'L-1', 10, 120);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 1, 'numero_receta' => 'RR-12345']],
+            'medio_pago' => 'debito',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('detalle.0.numero_receta');
+
+        $this->assertDatabaseCount('ventas', 0);
+        $this->assertDatabaseHas('lotes', ['id' => $lote->id, 'stock_actual' => 10]);
+    }
+
+    // RF-013: la cantidad por linea no puede superar el maximo permitido
+    public function test_cantidad_sobre_el_maximo_es_rechazada()
+    {
+        $producto = $this->crearProducto(1000);
+        $lote = $this->crearLote($producto, 'L-1', 20000, 120);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 10001]],
+            'medio_pago' => 'debito',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('detalle.0.cantidad');
+
+        $this->assertDatabaseCount('ventas', 0);
+        $this->assertDatabaseHas('lotes', ['id' => $lote->id, 'stock_actual' => 20000]);
     }
 
     // Solo admin y vendedor pueden vender

@@ -60,7 +60,7 @@
                                 <th>Medio de pago</th>
                                 <th class="text-end">Total</th>
                                 <th>Estado</th>
-                                <th style="width: 110px;">Acciones</th>
+                                <th style="width: 150px;">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -91,6 +91,18 @@
                                                 title="Reimprimir comprobante" target="_blank">
                                                 <i class="bi bi-printer"></i>
                                             </a>
+
+                                            @if ($esAdmin && !$venta->estaAnulada())
+                                                <form action="{{ route('ventas.anular', $venta) }}" method="POST" class="form-anular"
+                                                    data-folio="{{ $venta->folio }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="motivo">
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="Anular">
+                                                        <i class="bi bi-x-circle"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -111,3 +123,7 @@
         </div>
     </section>
 @endsection
+
+@push('scripts')
+    @include('ventas._script_anular')
+@endpush

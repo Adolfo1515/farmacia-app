@@ -18,7 +18,8 @@
                 </a>
 
                 @if (auth()->user()->esAdmin() && !$venta->estaAnulada())
-                    <form action="{{ route('ventas.anular', $venta) }}" method="POST" id="form-anular">
+                    <form action="{{ route('ventas.anular', $venta) }}" method="POST" class="form-anular"
+                        data-folio="{{ $venta->folio }}">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="motivo">
@@ -138,38 +139,5 @@
 @endsection
 
 @push('scripts')
-    <script>
-        $(function () {
-            // Para anular se pide el motivo, que queda en la venta y en la bitacora
-            $('#form-anular').on('submit', function (e) {
-                e.preventDefault();
-
-                const form = this;
-
-                Swal.fire({
-                    title: 'Anular venta folio N° {{ $venta->folio }}',
-                    text: 'Las unidades volverán a sus lotes de origen. Esta acción no se puede deshacer.',
-                    icon: 'warning',
-                    input: 'text',
-                    inputPlaceholder: 'Motivo de la anulación',
-                    inputAttributes: { maxlength: 255 },
-                    showCancelButton: true,
-                    confirmButtonColor: '#dc3545',
-                    cancelButtonColor: '#6c757d',
-                    confirmButtonText: 'Anular venta',
-                    cancelButtonText: 'Cancelar',
-                    inputValidator: (valor) => {
-                        if (!valor || !valor.trim()) {
-                            return 'Debe indicar el motivo.';
-                        }
-                    }
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        $(form).find('input[name="motivo"]').val(result.value.trim());
-                        form.submit();
-                    }
-                });
-            });
-        });
-    </script>
+    @include('ventas._script_anular')
 @endpush

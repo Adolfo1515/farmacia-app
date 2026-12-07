@@ -235,12 +235,13 @@ class VentaController extends Controller
             'cliente_id' => 'nullable|integer|exists:clientes,id,estado,1',
             'detalle' => 'required|array|min:1',
             'detalle.*.producto_id' => 'required|integer|distinct|exists:productos,id',
-            'detalle.*.cantidad' => 'required|integer|min:1',
-            'detalle.*.numero_receta' => 'nullable|max:30',
+            'detalle.*.cantidad' => 'required|integer|min:1|max:10000',
+            'detalle.*.numero_receta' => 'nullable|digits_between:1,30',
             'medio_pago' => 'required|in:' . implode(',', array_keys(Venta::MEDIOS_PAGO)),
-            'monto_recibido' => 'nullable|required_if:medio_pago,efectivo|integer|min:1',
+            'monto_recibido' => 'nullable|required_if:medio_pago,efectivo|integer|min:1|max:99999999',
         ], [
             'detalle.required' => 'La venta no tiene medicamentos.',
+            'detalle.*.numero_receta.digits_between' => 'El número de receta debe tener solo números (máximo 30).',
             'monto_recibido.required_if' => 'Ingrese el monto recibido en efectivo.',
         ], [
             'cliente_id' => 'cliente',

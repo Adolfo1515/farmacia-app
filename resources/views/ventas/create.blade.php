@@ -97,7 +97,7 @@
                                 <label for="monto_recibido" class="form-label">Monto recibido</label>
                                 <div class="input-group">
                                     <span class="input-group-text">$</span>
-                                    <input type="number" id="monto_recibido" class="form-control" min="0" step="1" autocomplete="off">
+                                    <input type="number" id="monto_recibido" class="form-control" min="0" max="99999999" step="1" autocomplete="off">
                                 </div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mb-4">
@@ -158,6 +158,18 @@
                 });
             }
 
+            function textoStock(stock, cantidad) {
+                return 'Disponible: ' + stock + ' · Quedan: ' + (stock - cantidad);
+            }
+
+            // Vuelve a consultar el stock disponible de una linea (lotes activos y sin vencer)
+            function refrescarStock(linea) {
+                return $.get('{{ route('ventas.producto') }}', { codigo: linea.codigo_barra })
+                    .done(function (producto) {
+                        linea.stock = producto.stock;
+                    });
+            }
+
             // Dibuja la tabla del detalle y los totales
             function dibujarCarrito() {
                 const tbody = $('#tabla-carrito tbody').empty();
@@ -175,9 +187,9 @@
 
                     const celdaNombre = $('<td>');
                     celdaNombre.append($('<div>').text(linea.nombre));
-                    celdaNombre.append(
-                        $('<small class="text-muted">').text(linea.principio_activo + ' · ' + linea.laboratorio + ' · Stock: ' + linea.stock + ' ')
-                    );
+                    celdaNombre.append($('<small class="text-muted">').text(linea.principio_activo + ' · ' + linea.laboratorio + ' · '));
+                    celdaNombre.append($('<small class="text-muted texto-stock">').attr('data-i', i).text(textoStock(linea.stock, linea.cantidad)));
+                    celdaNombre.append(' ');
                     celdaNombre.append($('<span class="badge">').addClass(linea.color_condicion).text(linea.nombre_condicion));
 
                     if (linea.condicion == 'receta') {
@@ -188,7 +200,7 @@
                         const grupo = $('<div class="input-group input-group-sm mt-1" style="max-width: 260px;">');
                         grupo.append('<span class="input-group-text">N° receta</span>');
                         grupo.append(
-                            $('<input type="text" class="form-control input-receta" maxlength="30">')
+                            $('<input type="text" class="form-control input-receta" maxlength="30" inputmode="numeric" pattern="[0-9]{1,30}">')
                                 .attr('data-i', i)
                                 .val(linea.numero_receta)
                         );
@@ -200,6 +212,13 @@
                         .attr('data-i', i)
                         .val(linea.cantidad);
 
+                    // Aviso bajo la cantidad cuando supera el stock disponible
+                    const avisoCantidad = $('<div class="invalid-feedback aviso-cantidad">').text('máx. ' + linea.stock);
+
+                    if (linea.cantidad > linea.stock) {
+                        inputCantidad.addClass('is-invalid');
+                    }
+
                     const botonQuitar = $('<button type="button" class="btn btn-sm btn-danger btn-quitar" title="Quitar">')
                         .attr('data-i', i)
                         .html('<i class="bi bi-trash"></i>');
@@ -207,7 +226,7 @@
                     const fila = $('<tr>');
                     fila.append(celdaNombre);
                     fila.append($('<td class="text-end align-middle">').text(formatoPesos(linea.precio)));
-                    fila.append($('<td class="align-middle">').append(inputCantidad));
+                    fila.append($('<td class="align-middle">').append(inputCantidad, avisoCantidad));
                     fila.append($('<td class="text-end align-middle">').text(formatoPesos(subtotal)));
                     fila.append($('<td class="align-middle">').append(botonQuitar));
 
@@ -300,7 +319,7 @@
                         text: producto.nombre + ' requiere receta retenida. Verifique la receta, retenga el original e ingrese su número.',
                         input: 'text',
                         inputLabel: 'Número de receta',
-                        inputAttributes: { maxlength: 30, autocomplete: 'off' },
+                        inputAttributes: { maxlength: 30, autocomplete: 'off', inputmode: 'numeric', pattern: '[0-9]{1,30}' },
                         showCancelButton: true,
                         confirmButtonColor: '#435ebe',
                         cancelButtonColor: '#6c757d',
@@ -308,9 +327,19 @@
                         cancelButtonText: 'No agregar',
                         allowOutsideClick: false,
                         returnFocus: false,
+                        didOpen: function () {
+                            // Solo digitos en el numero de receta
+                            $(Swal.getInput()).on('input', function () {
+                                $(this).val($(this).val().replace(/\D/g, ''));
+                            });
+                        },
                         inputValidator: function (valor) {
                             if (!valor || valor.trim() == '') {
                                 return 'Debe ingresar el número de receta.';
+                            }
+
+                            if (!/^[0-9]{1,30}$/.test(valor.trim())) {
+                                return 'El número de receta debe tener solo números.';
                             }
                         }
                     }).then(function (result) {
@@ -396,16 +425,28 @@
                 }
             }).on('select2:close', enfocarCodigo);
 
-            // Cantidad editable, entre 1 y el stock disponible
-            $('#tabla-carrito').on('change', '.input-cantidad', function () {
-                const linea = carrito[$(this).data('i')];
-                let cantidad = parseInt($(this).val());
+            // Mientras se escribe la cantidad se marca si supera el stock disponible
+            $('#tabla-carrito').on('input', '.input-cantidad', function () {
+                const i = $(this).data('i');
+                const linea = carrito[i];
+                const cantidad = parseInt($(this).val());
+                const invalida = isNaN(cantidad) || cantidad < 1 || cantidad > linea.stock;
 
+                $(this).toggleClass('is-invalid', invalida);
+                $(this).siblings('.aviso-cantidad').text(cantidad > linea.stock ? 'máx. ' + linea.stock : 'mín. 1');
+
+                if (!isNaN(cantidad)) {
+                    $('.texto-stock[data-i="' + i + '"]').text(textoStock(linea.stock, cantidad));
+                }
+            });
+
+            // Deja la cantidad entre 1 y el stock disponible de la linea
+            function ajustarCantidad(linea, cantidad) {
                 if (isNaN(cantidad) || cantidad < 1) {
                     cantidad = 1;
                 }
 
-                if (cantidad > linea.stock) {
+                if (linea.stock > 0 && cantidad > linea.stock) {
                     cantidad = linea.stock;
                     Swal.fire({
                         position: 'top-end',
@@ -419,6 +460,22 @@
 
                 linea.cantidad = cantidad;
                 dibujarCarrito();
+            }
+
+            // Cantidad editable: se ajusta al stock conocido y luego se vuelve a revisar con el stock actual
+            $('#tabla-carrito').on('change', '.input-cantidad', function () {
+                const linea = carrito[$(this).data('i')];
+
+                ajustarCantidad(linea, parseInt($(this).val()));
+
+                const stockAntes = linea.stock;
+
+                // Solo se vuelve a dibujar si el stock cambio desde que se agrego
+                refrescarStock(linea).done(function () {
+                    if (linea.stock != stockAntes) {
+                        ajustarCantidad(linea, linea.cantidad);
+                    }
+                });
             });
 
             // Enter en la cantidad vuelve al campo de escaneo
@@ -430,8 +487,12 @@
                 }
             });
 
+            // El numero de receta solo admite digitos (RF-015)
             $('#tabla-carrito').on('input', '.input-receta', function () {
-                carrito[$(this).data('i')].numero_receta = $(this).val().trim();
+                const valor = $(this).val().replace(/\D/g, '');
+
+                $(this).val(valor);
+                carrito[$(this).data('i')].numero_receta = valor;
             });
 
             $('#tabla-carrito').on('click', '.btn-quitar', function () {
@@ -507,6 +568,25 @@
             $('#btn-confirmar').on('click', function () {
                 if (carrito.length == 0) {
                     aviso('info', 'La venta no tiene medicamentos.');
+                    return;
+                }
+
+                // No se confirma una cantidad mayor al stock disponible (RF-013)
+                const sobreStock = carrito.findIndex(function (linea) {
+                    return linea.cantidad > linea.stock;
+                });
+
+                if (sobreStock >= 0) {
+                    const linea = carrito[sobreStock];
+
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Stock insuficiente',
+                        text: 'De ' + linea.nombre + ' hay ' + linea.stock + ' unidades disponibles. Ajuste la cantidad o quite el medicamento.',
+                        returnFocus: false
+                    }).then(function () {
+                        $('.input-cantidad[data-i="' + sobreStock + '"]').focus();
+                    });
                     return;
                 }
 
@@ -601,6 +681,9 @@
                             const errores = xhr.responseJSON.errors;
                             const primero = errores[Object.keys(errores)[0]][0];
                             aviso('warning', 'No se registró la venta', primero);
+
+                            // El stock pudo cambiar por otra venta: se actualiza cada linea del detalle
+                            $.when.apply($, carrito.map(refrescarStock)).always(dibujarCarrito);
                         } else {
                             aviso('error', 'No se registró la venta', 'Ocurrió un error y no se guardó nada. Intente nuevamente.');
                         }
