@@ -3,6 +3,7 @@
 use App\Http\Controllers\AjusteController;
 use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\CierreCajaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\KardexController;
@@ -129,6 +130,15 @@ Route::middleware(['auth', 'rol:admin,vendedor'])->group(function () {
     Route::get('ventas/{venta}/comprobante', [VentaController::class, 'comprobante'])
         ->whereNumber('venta')
         ->name('ventas.comprobante');
+
+    // Arqueo y cierre de caja (RF-022). Cada usuario cierra sus ventas; el vendedor ve solo sus cierres
+    Route::get('cierres', [CierreCajaController::class, 'index'])->name('cierres.index');
+    Route::get('cierres/crear', [CierreCajaController::class, 'create'])->name('cierres.create');
+    Route::post('cierres', [CierreCajaController::class, 'store'])->name('cierres.store');
+    Route::get('cierres/{cierre}', [CierreCajaController::class, 'show'])->whereNumber('cierre')->name('cierres.show');
+    Route::get('cierres/{cierre}/pdf', [CierreCajaController::class, 'pdf'])
+        ->whereNumber('cierre')
+        ->name('cierres.pdf');
 });
 
 // Solo administrador: anulacion de ventas (RF-019)

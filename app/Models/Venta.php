@@ -68,6 +68,12 @@ class Venta extends Model
         return $this->belongsTo(Cliente::class);
     }
 
+    //Relacion uno a muchos inversa
+    public function cierreCaja()
+    {
+        return $this->belongsTo(CierreCaja::class);
+    }
+
     //Relacion uno a muchos
     public function detalles()
     {
@@ -88,6 +94,14 @@ class Venta extends Model
             ->first();
 
         return $ultima ? $ultima->folio + 1 : 1;
+    }
+
+    // Ventas pagadas del usuario que aun no tienen cierre de caja (RF-022)
+    public function scopePendientesDeCierre($query, $userId)
+    {
+        return $query->where('user_id', $userId)
+            ->where('estado', self::ESTADO_PAGADA)
+            ->whereNull('cierre_caja_id');
     }
 
     public function estaAnulada()

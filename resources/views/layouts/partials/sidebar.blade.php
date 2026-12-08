@@ -27,6 +27,13 @@
             'roles' => ['admin', 'vendedor'],
         ],
         [
+            'nombre' => 'Cierre de caja',
+            'icono' => 'bi bi-cash-stack',
+            'ruta' => route('cierres.index'),
+            'activo' => request()->routeIs('cierres.*'),
+            'roles' => ['admin', 'vendedor'],
+        ],
+        [
             'titulo' => 'Catálogo',
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],
