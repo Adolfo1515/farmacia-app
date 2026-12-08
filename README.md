@@ -6,7 +6,7 @@ Hecho con Laravel 13, PHP 8.3 y MySQL.
 
 ## Requisitos
 
-- PHP 8.3 o superior
+- PHP 8.3 o superior, con las extensiones zip, gd, fileinfo y mbstring activas (en WAMP: menú PHP > Extensiones PHP). Las usan los reportes en PDF y Excel
 - Composer
 - Node.js y npm
 - MySQL (por ejemplo, el de WAMP)

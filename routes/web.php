@@ -13,6 +13,7 @@ use App\Http\Controllers\LoteController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
@@ -107,6 +108,14 @@ Route::middleware(['auth', 'rol:admin,bodega'])->group(function () {
 
     // Kardex de movimientos, solo lectura (RF-020)
     Route::get('kardex', [KardexController::class, 'index'])->name('kardex.index');
+
+    // Reportes de gestion (RF-023). Los de ventas son solo del administrador (se revisa en el controlador)
+    $reportes = array_keys(ReporteController::REPORTES);
+
+    Route::get('reportes', [ReporteController::class, 'index'])->name('reportes.index');
+    Route::get('reportes/{reporte}', [ReporteController::class, 'show'])->whereIn('reporte', $reportes)->name('reportes.show');
+    Route::get('reportes/{reporte}/pdf', [ReporteController::class, 'pdf'])->whereIn('reporte', $reportes)->name('reportes.pdf');
+    Route::get('reportes/{reporte}/excel', [ReporteController::class, 'excel'])->whereIn('reporte', $reportes)->name('reportes.excel');
 });
 
 // Administrador y vendedor: clientes

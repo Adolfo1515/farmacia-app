@@ -84,6 +84,13 @@
             'roles' => ['admin'],
         ],
         [
+            'nombre' => 'Reportes',
+            'icono' => 'bi bi-file-earmark-bar-graph',
+            'ruta' => route('reportes.index'),
+            'activo' => request()->routeIs('reportes.*'),
+            'roles' => ['admin', 'bodega'],
+        ],
+        [
             'titulo' => 'Mantenedores',
             'roles' => ['admin', 'vendedor', 'bodega'],
         ],

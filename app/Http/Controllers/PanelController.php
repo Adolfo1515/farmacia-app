@@ -59,22 +59,8 @@ class PanelController extends Controller
                 ->orderBy('fecha_vencimiento')
                 ->get();
 
-            // Medicamentos activos con stock disponible igual o bajo su minimo.
-            // Tambien se suman las unidades en cuarentena y vencidas para explicar el stock bajo
-            $stockCritico = Producto::activos()
-                ->conStock()
-                ->withSum(['lotes as stock_cuarentena' => function ($q) {
-                    $q->estadoActual(Lote::ESTADO_CUARENTENA);
-                }], 'stock_actual')
-                ->withSum(['lotes as stock_vencido' => function ($q) {
-                    $q->estadoActual(Lote::ESTADO_VENCIDO);
-                }], 'stock_actual')
-                ->with('laboratorio')
-                ->orderBy('nombre')
-                ->get()
-                ->filter(function ($producto) {
-                    return $producto->stock_disponible <= $producto->stock_minimo;
-                });
+            // Medicamentos con stock disponible igual o bajo su minimo
+            $stockCritico = Producto::stockCritico();
         }
 
         return view('panel.index', compact(
