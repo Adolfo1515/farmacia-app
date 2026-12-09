@@ -41,14 +41,16 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // Datos de ejemplo del Sprint 2
+        // Catalogos de ejemplo
         $this->call([
             CategoriaSeeder::class,
             LaboratorioSeeder::class,
             ProductoSeeder::class,
             ProveedorSeeder::class,
             ClienteSeeder::class,
-            CompraSeeder::class,
         ]);
+
+        // Compras, ventas, mermas y cierres de caja de demostracion
+        $this->call(DemoSeeder::class);
     }
 }

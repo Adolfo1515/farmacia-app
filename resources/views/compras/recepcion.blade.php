@@ -100,7 +100,7 @@
                                     @endphp
                                     <tr>
                                         <td>
-                                            {{ $detalle->producto->nombre }} {{ $detalle->producto->concentracion }}
+                                            {{ $detalle->producto->nombre_completo }}
                                             <br>
                                             <small class="text-muted">{{ $detalle->producto->codigo }}</small>
                                         </td>

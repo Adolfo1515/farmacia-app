@@ -6,7 +6,10 @@ Hecho con Laravel 13, PHP 8.3 y MySQL.
 
 ## Requisitos
 
-- PHP 8.3 o superior, con las extensiones zip, gd, fileinfo y mbstring activas (en WAMP: menú PHP > Extensiones PHP). Las usan los reportes en PDF y Excel
+- PHP 8.3 o superior, con estas extensiones activas (en WAMP: menú PHP > Extensiones PHP):
+  - pdo_mysql, para la conexión con MySQL
+  - openssl, mbstring, tokenizer, xml, ctype y fileinfo, que pide Laravel
+  - zip y gd, que usan los reportes en PDF y Excel
 - Composer
 - Node.js y npm
 - MySQL (por ejemplo, el de WAMP)
@@ -56,11 +59,13 @@ Hecho con Laravel 13, PHP 8.3 y MySQL.
 
    Si el usuario o la clave de MySQL son distintos, ajustarlos en el `.env` (`DB_USERNAME` y `DB_PASSWORD`).
 
-7. Crear las tablas y cargar los datos iniciales:
+7. Crear las tablas y cargar los datos de demostración:
 
    ```
-   php artisan migrate --seed
+   php artisan migrate:fresh --seed
    ```
+
+   `migrate:fresh` borra todas las tablas de la base y las vuelve a crear. Sirve también para dejar el sistema como recién instalado con los datos de demostración.
 
 8. Levantar el servidor:
 
@@ -70,7 +75,31 @@ Hecho con Laravel 13, PHP 8.3 y MySQL.
 
    El sistema queda disponible en http://localhost:8000
 
-## Usuarios iniciales
+## Variables del .env
+
+Las principales del archivo `.env` (el resto queda como viene en `.env.example`):
+
+| Variable             | Uso                                                        | Ejemplo                    |
+|----------------------|------------------------------------------------------------|----------------------------|
+| `APP_URL`            | Dirección del sistema                                      | `http://localhost:8000`    |
+| `APP_TIMEZONE`       | Zona horaria de fechas, ventas y vencimientos              | `America/Santiago`         |
+| `APP_LOCALE`         | Idioma de los mensajes                                     | `es`                       |
+| `DB_DATABASE`        | Nombre de la base de datos                                 | `farmacia_app`             |
+| `DB_USERNAME`        | Usuario de MySQL                                           | `root`                     |
+| `DB_PASSWORD`        | Clave de MySQL (en WAMP por defecto va vacía)              |                            |
+| `FARMACIA_NOMBRE`    | Nombre que sale en el sistema, comprobantes y PDF          | `"Farmacia Las Torres"`    |
+| `FARMACIA_RUT`       | RUT de la farmacia en comprobantes y PDF                   | `12.345.678-5`             |
+| `FARMACIA_DIRECCION` | Dirección en comprobantes y PDF                            | `"Las Torres 2662, Arica"` |
+| `FARMACIA_TELEFONO`  | Teléfono en comprobantes y PDF                             | `"+56 58 212 3456"`        |
+| `FARMACIA_EMAIL`     | Correo en comprobantes y PDF (opcional)                    |                            |
+| `SESSION_LIFETIME`   | Minutos de inactividad antes de cerrar la sesión           | `30`                       |
+| `MYSQLDUMP_PATH`     | Ruta de mysqldump (ver Respaldos)                          |                            |
+| `RESPALDO_RUTA`      | Carpeta de los respaldos (ver Respaldos)                   |                            |
+| `RESPALDO_HORA`      | Hora del respaldo automático (ver Respaldos)               | `21:00`                    |
+
+Después de cambiar el `.env` con el servidor levantado, reiniciar `php artisan serve`.
+
+## Usuarios de prueba
 
 | Rol      | Correo                | Clave    |
 |----------|-----------------------|----------|
@@ -79,6 +108,41 @@ Hecho con Laravel 13, PHP 8.3 y MySQL.
 | bodega   | bodega@lastorres.cl   | 12345678 |
 
 Cambiar estas claves después de la primera entrada.
+
+## Datos de demostración
+
+`php artisan migrate:fresh --seed` carga datos de ejemplo coherentes. Todo pasa por las mismas reglas del sistema, así que el stock, el kardex y los saldos cuadran. Las fechas se calculan desde el día en que se ejecuta:
+
+- Familias, laboratorios, 20 medicamentos (varios bioequivalentes), proveedores y clientes.
+- Órdenes de compra recibidas en los últimos dos meses, dos pendientes y una anulada.
+- Lotes de los 4 colores del semáforo, un lote vencido sin marcar (LS2305V) y uno en cuarentena (CL2402Q).
+- 40 ventas de las últimas 4 semanas, del vendedor y del administrador, con todos los medios de pago. Algunas tienen cliente o receta retenida, y 3 están anuladas.
+- Una merma por rotura, una merma por vencimiento y un ajuste por conteo físico, con su justificación.
+- Medicamentos bajo su stock mínimo, que se ven en el panel y en el reporte de stock crítico.
+- Cierres de caja de días anteriores: uno cuadrado y uno con faltante y observación. Las ventas de hoy quedan sin cierre para probar "Cerrar caja".
+
+### Caso FEFO
+
+Paracetamol 500 mg de Laboratorio Chile (SKU `MED-0001`) no tiene ventas en los datos de demostración. Tiene dos lotes:
+
+| Lote    | Unidades | Vencimiento      |
+|---------|----------|------------------|
+| PC2401A | 60       | el más próximo   |
+| PC2502B | 40       | el más lejano    |
+
+Para probarlo, en el Punto de venta agregar `MED-0001` con cantidad 61 y confirmar. El sistema saca 60 unidades de PC2401A (que queda agotado) y 1 de PC2502B. El comprobante y el kardex muestran las dos líneas con su lote.
+
+Para repetir la prueba, volver a ejecutar `php artisan migrate:fresh --seed`.
+
+## Lotes vencidos
+
+Todos los días a las 00:05 el comando `lotes:vencer` marca como vencidos los lotes cuya fecha ya pasó. Corre con el Programador de tareas (ver más abajo). También se puede ejecutar a mano:
+
+```
+php artisan lotes:vencer
+```
+
+Aunque el comando no haya corrido, un lote con la fecha pasada ya se muestra como vencido y no se puede vender.
 
 ## Respaldos
 

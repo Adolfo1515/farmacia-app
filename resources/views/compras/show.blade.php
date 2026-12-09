@@ -104,7 +104,7 @@
                             @foreach ($compra->detalles as $detalle)
                                 <tr>
                                     <td>{{ $detalle->producto->codigo }}</td>
-                                    <td>{{ $detalle->producto->nombre }} {{ $detalle->producto->concentracion }}</td>
+                                    <td>{{ $detalle->producto->nombre_completo }}</td>
                                     <td>{{ $detalle->producto->laboratorio->nombre }}</td>
                                     <td class="text-end">{{ $detalle->cantidad }}</td>
                                     <td class="text-end">${{ number_format($detalle->costo_unitario, 0, ',', '.') }}</td>
@@ -145,7 +145,7 @@
                             <tbody>
                                 @foreach ($compra->lotes as $lote)
                                     <tr>
-                                        <td>{{ $lote->producto->nombre }} {{ $lote->producto->concentracion }}</td>
+                                        <td>{{ $lote->producto->nombre_completo }}</td>
                                         <td>{{ $lote->numero_lote }}</td>
                                         <td>{{ $lote->fecha_vencimiento->format('d-m-Y') }}</td>
                                         <td class="text-end">{{ $lote->cantidad_inicial }}</td>

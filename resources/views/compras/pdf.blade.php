@@ -129,7 +129,7 @@
                 <tr>
                     <td class="derecha">{{ $loop->iteration }}</td>
                     <td>{{ $detalle->producto->codigo }}</td>
-                    <td>{{ $detalle->producto->nombre }} {{ $detalle->producto->concentracion }} {{ $detalle->producto->forma_farmaceutica }}</td>
+                    <td>{{ $detalle->producto->nombre_completo }} {{ $detalle->producto->forma_farmaceutica }}</td>
                     <td>{{ $detalle->producto->laboratorio->nombre }}</td>
                     <td class="derecha">{{ $detalle->cantidad }}</td>
                     <td class="derecha">${{ number_format($detalle->costo_unitario, 0, ',', '.') }}</td>

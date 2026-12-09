@@ -85,7 +85,7 @@
                             @foreach ($productos as $producto)
                                 <option value="{{ $producto->id }}" data-costo="{{ (int) $producto->costo_neto }}"
                                     @selected(($linea['producto_id'] ?? '') == $producto->id)>
-                                    {{ $producto->codigo }} - {{ $producto->nombre }} {{ $producto->concentracion }}{{ $producto->estado ? '' : ' (inactivo)' }}
+                                    {{ $producto->codigo }} - {{ $producto->nombre_completo }}{{ $producto->estado ? '' : ' (inactivo)' }}
                                 </option>
                             @endforeach
                         </select>
@@ -138,7 +138,7 @@
                 <option value="">Seleccione...</option>
                 @foreach ($productos as $producto)
                     <option value="{{ $producto->id }}" data-costo="{{ (int) $producto->costo_neto }}">
-                        {{ $producto->codigo }} - {{ $producto->nombre }} {{ $producto->concentracion }}{{ $producto->estado ? '' : ' (inactivo)' }}
+                        {{ $producto->codigo }} - {{ $producto->nombre_completo }}{{ $producto->estado ? '' : ' (inactivo)' }}
                     </option>
                 @endforeach
             </select>
