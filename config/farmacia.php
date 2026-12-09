@@ -22,4 +22,20 @@ return [
 
     'email' => env('FARMACIA_EMAIL', ''),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Respaldos de la base de datos (RF-024)
+    |--------------------------------------------------------------------------
+    |
+    | Ruta del ejecutable mysqldump, carpeta donde quedan los respaldos y hora
+    | del respaldo automatico diario.
+    |
+    */
+
+    'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
+
+    'respaldo_ruta' => env('RESPALDO_RUTA') ?: storage_path('app/respaldos'),
+
+    'respaldo_hora' => env('RESPALDO_HORA', '21:00'),
+
 ];

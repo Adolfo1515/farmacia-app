@@ -25,6 +25,8 @@ class Bitacora extends Model
         'venta_anulada' => 'Venta anulada',
         'ajuste_inventario' => 'Ajuste de inventario',
         'cierre_caja' => 'Cierre de caja',
+        'respaldo_creado' => 'Respaldo creado',
+        'respaldo_descargado' => 'Respaldo descargado',
     ];
 
     protected $fillable = [

@@ -140,6 +140,13 @@
             'activo' => request()->routeIs('bitacora.*'),
             'roles' => ['admin'],
         ],
+        [
+            'nombre' => 'Respaldos',
+            'icono' => 'bi bi-database-down',
+            'ruta' => route('respaldos.index'),
+            'activo' => request()->routeIs('respaldos.*'),
+            'roles' => ['admin'],
+        ],
     ];
 @endphp
 

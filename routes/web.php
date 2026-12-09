@@ -14,6 +14,7 @@ use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\RespaldoController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +56,13 @@ Route::middleware(['auth', 'rol:admin'])->group(function () {
     // Ajustes de inventario y mermas (RF-021)
     Route::get('ajustes/crear', [AjusteController::class, 'create'])->name('ajustes.create');
     Route::post('ajustes', [AjusteController::class, 'store'])->name('ajustes.store');
+
+    // Respaldos de la base de datos (RF-024)
+    Route::get('respaldos', [RespaldoController::class, 'index'])->name('respaldos.index');
+    Route::post('respaldos', [RespaldoController::class, 'store'])->name('respaldos.store');
+    Route::get('respaldos/{archivo}/descargar', [RespaldoController::class, 'descargar'])
+        ->where('archivo', 'respaldo_[A-Za-z0-9_\-]+\.sql\.gz')
+        ->name('respaldos.descargar');
 });
 
 // Administrador y bodeguero: familias, laboratorios, medicamentos y proveedores
