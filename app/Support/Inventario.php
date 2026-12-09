@@ -77,10 +77,7 @@ class Inventario
     {
         // Se bloquean los lotes del producto hasta terminar la venta (RF-016)
         $lotes = Lote::where('producto_id', $producto->id)
-            ->disponibles()
-            ->where('stock_actual', '>', 0)
-            ->orderBy('fecha_vencimiento')
-            ->orderBy('id')
+            ->fefo()
             ->lockForUpdate()
             ->get();
 

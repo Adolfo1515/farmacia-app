@@ -19,6 +19,8 @@ class CompraSeeder extends Seeder
      * Los vencimientos se calculan desde hoy para tener lotes de los 4 colores del semaforo, uno vencido y uno en cuarentena.
      * Quedan bajo el stock minimo, entre otros: Ibuprofeno 600 (10/15), Enalapril (12/15), Losartan Saval (lote vencido),
      * Clotrimazol (lote en cuarentena), Vitamina C (5/5) y los medicamentos que solo estan en ordenes pendientes.
+     * Paracetamol 500 mg de Laboratorio Chile (MED-0001) queda con dos lotes activos para probar FEFO (RF-014):
+     * PC2401A con 60 unidades, que vence antes, y PC2502B con 40. Al vender 61 salen 60 de PC2401A y 1 de PC2502B.
      */
     public function run(): void
     {
@@ -37,7 +39,7 @@ class CompraSeeder extends Seeder
             ],
             [
                 '76123456-0', 'recibida', 20, 'factura', '104523', [
-                    ['MED-0001', 100, 450, 'PC2401A', 400],
+                    ['MED-0001', 60, 450, 'PC2401A', 400],
                     ['MED-0002', 60, 380, 'MP2311', 75],
                     ['MED-0005', 80, 600, 'IB2405', 300],
                     ['MED-0008', 30, 1500, 'AM2402', 45],
@@ -47,6 +49,7 @@ class CompraSeeder extends Seeder
             ],
             [
                 '76987654-5', 'recibida', 10, 'guia', '8841', [
+                    ['MED-0001', 40, 450, 'PC2502B', 545],
                     ['MED-0003', 25, 900, 'SV1G2404', 250],
                     ['MED-0006', 10, 950, 'AN6002', 85],
                     ['MED-0013', 12, 500, 'EN1003', 55],

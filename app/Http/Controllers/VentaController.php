@@ -145,7 +145,9 @@ class VentaController extends Controller
         }
 
         $producto = Producto::activos()
-            ->with('laboratorio')
+            ->with(['laboratorio', 'lotes' => function ($q) {
+                $q->fefo();
+            }])
             ->conStock()
             ->where(function ($q) use ($codigo) {
                 $q->where('codigo_barra', $codigo)
@@ -170,7 +172,9 @@ class VentaController extends Controller
 
         if (mb_strlen($buscar) >= 2) {
             $productos = Producto::activos()
-                ->with('laboratorio')
+                ->with(['laboratorio', 'lotes' => function ($q) {
+                    $q->fefo();
+                }])
                 ->conStock()
                 ->where(function ($q) use ($buscar) {
                     $q->where('nombre', 'like', "%$buscar%")
@@ -182,9 +186,17 @@ class VentaController extends Controller
 
             foreach ($productos as $producto) {
                 $datos = $this->datosProducto($producto);
-                // El nombre comercial ya trae la concentracion; el laboratorio distingue los bioequivalentes
-                $datos['text'] = $producto->nombre . ' - ' . $producto->laboratorio->nombre
-                    . ' (' . $producto->principio_activo . ') - Stock: ' . $datos['stock'];
+
+                // El SKU y el laboratorio distinguen los bioequivalentes que tienen el mismo nombre
+                $datos['text'] = $producto->codigo . ' · ' . $datos['nombre'] . ' · ' . $datos['laboratorio'];
+
+                // Sin stock disponible se muestra deshabilitado en el buscador
+                if ($datos['stock'] > 0) {
+                    $datos['text'] .= ' · Stock ' . $datos['stock'] . ' · Vence ' . $datos['lotes'][0]['vencimiento'];
+                } else {
+                    $datos['text'] .= ' · Sin stock';
+                    $datos['disabled'] = true;
+                }
 
                 $resultados[] = $datos;
             }
@@ -362,10 +374,22 @@ class VentaController extends Controller
      */
     private function datosProducto($producto)
     {
+        // Lotes en orden FEFO para la vista previa del detalle. Al confirmar, el servidor vuelve a asignarlos
+        $lotes = [];
+
+        foreach ($producto->lotes as $lote) {
+            $lotes[] = [
+                'numero_lote' => $lote->numero_lote,
+                'vencimiento' => $lote->fecha_vencimiento->format('d-m-Y'),
+                'stock' => $lote->stock_actual,
+            ];
+        }
+
         return [
             'id' => $producto->id,
+            'codigo' => $producto->codigo,
             'codigo_barra' => $producto->codigo_barra,
-            'nombre' => $producto->nombre,
+            'nombre' => $producto->nombre_completo,
             'concentracion' => $producto->concentracion,
             'principio_activo' => $producto->principio_activo,
             'laboratorio' => $producto->laboratorio->nombre,
@@ -374,6 +398,7 @@ class VentaController extends Controller
             'color_condicion' => $producto->color_condicion,
             'precio' => (int) $producto->precio_venta,
             'stock' => $producto->stock_disponible,
+            'lotes' => $lotes,
         ];
     }
 }

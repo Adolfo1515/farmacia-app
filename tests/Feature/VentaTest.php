@@ -100,6 +100,74 @@ class VentaTest extends TestCase
         $this->assertEquals($this->vendedor->id, $venta->user_id);
     }
 
+    // RF-014: lotes de 60 y 40 del mismo producto. Vender 61 saca 60 del que vence antes y 1 del siguiente.
+    // El lote que vence despues se crea primero para comprobar que el orden es por vencimiento y no por id
+    public function test_fefo_reparte_una_linea_entre_dos_lotes()
+    {
+        $producto = $this->crearProducto(990);
+        $loteSiguiente = $this->crearLote($producto, 'PC2502B', 40, 545);
+        $lotePrimero = $this->crearLote($producto, 'PC2401A', 60, 400);
+
+        $this->vender([
+            'detalle' => [['producto_id' => $producto->id, 'cantidad' => 61]],
+            'medio_pago' => 'debito',
+        ])->assertOk()
+            ->assertJson(['total' => 60390]);
+
+        $venta = Venta::first();
+
+        // Dos filas en venta_detalles con el mismo producto, una por lote y en orden FEFO
+        $detalles = $venta->detalles()->orderBy('id')->get();
+
+        $this->assertCount(2, $detalles);
+        $this->assertEquals([$producto->id, $producto->id], $detalles->pluck('producto_id')->all());
+        $this->assertEquals([$lotePrimero->id, $loteSiguiente->id], $detalles->pluck('lote_id')->all());
+        $this->assertEquals([60, 1], $detalles->pluck('cantidad')->all());
+
+        $this->assertDatabaseHas('lotes', ['id' => $lotePrimero->id, 'stock_actual' => 0, 'estado' => Lote::ESTADO_AGOTADO]);
+        $this->assertDatabaseHas('lotes', ['id' => $loteSiguiente->id, 'stock_actual' => 39, 'estado' => Lote::ESTADO_ACTIVO]);
+
+        // El detalle y el comprobante muestran los dos lotes
+        $this->actingAs($this->vendedor)->get('/ventas/' . $venta->id)
+            ->assertOk()
+            ->assertSee('PC2401A')
+            ->assertSee('PC2502B');
+
+        $this->actingAs($this->vendedor)->get('/ventas/' . $venta->id . '/comprobante')
+            ->assertOk()
+            ->assertSee('Lote PC2401A (vence ' . $lotePrimero->fecha_vencimiento->format('d-m-Y') . ')', false)
+            ->assertSee('Lote PC2502B (vence ' . $loteSiguiente->fecha_vencimiento->format('d-m-Y') . ')', false);
+    }
+
+    // Buscador del punto de venta: SKU, nombre, laboratorio, stock y proximo vencimiento. Sin stock queda deshabilitado
+    public function test_buscador_muestra_stock_y_vencimiento_y_deshabilita_sin_stock()
+    {
+        $conStock = $this->crearProducto(990);
+        $this->crearLote($conStock, 'L-2', 40, 545);
+        $lotePrimero = $this->crearLote($conStock, 'L-1', 60, 400);
+
+        $sinStock = $this->crearProducto(990);
+        $this->crearLote($sinStock, 'L-3', 5, -1);
+
+        $respuesta = $this->actingAs($this->vendedor)
+            ->getJson('/ventas/productos?q=Medicamento')
+            ->assertOk()
+            ->json('results');
+
+        $this->assertCount(2, $respuesta);
+
+        $this->assertEquals($conStock->codigo . ' · Medicamento 1 · Laboratorio Chile · Stock 100 · Vence '
+            . $lotePrimero->fecha_vencimiento->format('d-m-Y'), $respuesta[0]['text']);
+        $this->assertArrayNotHasKey('disabled', $respuesta[0]);
+
+        // Lotes en orden FEFO para la vista previa del detalle
+        $this->assertEquals(['L-1', 'L-2'], array_column($respuesta[0]['lotes'], 'numero_lote'));
+        $this->assertEquals([60, 40], array_column($respuesta[0]['lotes'], 'stock'));
+
+        $this->assertEquals($sinStock->codigo . ' · Medicamento 2 · Laboratorio Chile · Sin stock', $respuesta[1]['text']);
+        $this->assertTrue($respuesta[1]['disabled']);
+    }
+
     // RF-014: nunca usa lotes vencidos ni en cuarentena, aunque venzan antes
     public function test_fefo_no_usa_lotes_vencidos_ni_en_cuarentena()
     {

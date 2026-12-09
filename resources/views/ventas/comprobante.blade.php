@@ -143,7 +143,7 @@
                 <td colspan="2">{{ $detalle->producto->nombre }}</td>
             </tr>
             <tr>
-                <td colspan="2">Lote {{ $detalle->lote->numero_lote }}</td>
+                <td colspan="2">Lote {{ $detalle->lote->numero_lote }} (vence {{ $detalle->lote->fecha_vencimiento->format('d-m-Y') }})</td>
             </tr>
             @if ($detalle->numero_receta)
                 <tr>

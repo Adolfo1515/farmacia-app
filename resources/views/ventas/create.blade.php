@@ -162,11 +162,35 @@
                 return 'Disponible: ' + stock + ' · Quedan: ' + (stock - cantidad);
             }
 
+            // Vista previa FEFO: reparte la cantidad entre los lotes, primero el que vence antes.
+            // Solo es informativa; al confirmar el servidor vuelve a asignar los lotes (RF-014)
+            function textoLotes(lotes, cantidad) {
+                const partes = [];
+                let pendiente = isNaN(cantidad) ? 0 : cantidad;
+
+                lotes.forEach(function (lote) {
+                    if (pendiente <= 0) {
+                        return;
+                    }
+
+                    const sacar = Math.min(pendiente, lote.stock);
+                    partes.push('Lote ' + lote.numero_lote + ' (vence ' + lote.vencimiento + '): ' + sacar + ' u');
+                    pendiente -= sacar;
+                });
+
+                if (pendiente > 0) {
+                    partes.push('Faltan ' + pendiente + ' u');
+                }
+
+                return partes.join(' · ');
+            }
+
             // Vuelve a consultar el stock disponible de una linea (lotes activos y sin vencer)
             function refrescarStock(linea) {
                 return $.get('{{ route('ventas.producto') }}', { codigo: linea.codigo_barra })
                     .done(function (producto) {
                         linea.stock = producto.stock;
+                        linea.lotes = producto.lotes;
                     });
             }
 
@@ -187,10 +211,19 @@
 
                     const celdaNombre = $('<td>');
                     celdaNombre.append($('<div>').text(linea.nombre));
-                    celdaNombre.append($('<small class="text-muted">').text(linea.principio_activo + ' · ' + linea.laboratorio + ' · '));
+                    celdaNombre.append($('<small class="text-muted">').text(linea.codigo + ' · ' + linea.principio_activo + ' · ' + linea.laboratorio + ' · '));
                     celdaNombre.append($('<small class="text-muted texto-stock">').attr('data-i', i).text(textoStock(linea.stock, linea.cantidad)));
                     celdaNombre.append(' ');
                     celdaNombre.append($('<span class="badge">').addClass(linea.color_condicion).text(linea.nombre_condicion));
+
+                    // Lotes que se usaran en orden FEFO
+                    celdaNombre.append(
+                        $('<div class="small texto-lotes">')
+                            .attr('data-i', i)
+                            .toggleClass('text-muted', linea.cantidad <= linea.stock)
+                            .toggleClass('text-danger', linea.cantidad > linea.stock)
+                            .text(textoLotes(linea.lotes, linea.cantidad))
+                    );
 
                     if (linea.condicion == 'receta') {
                         celdaNombre.append($('<div class="small text-success mt-1">').html('<i class="bi bi-check2"></i> Receta verificada'));
@@ -278,6 +311,7 @@
                 // Si ya esta en el detalle solo se suma una unidad; la receta ya se verifico
                 if (existente) {
                     existente.stock = producto.stock;
+                    existente.lotes = producto.lotes;
 
                     if (existente.cantidad + 1 > producto.stock) {
                         aviso('warning', 'Stock insuficiente', 'Solo hay ' + producto.stock + ' unidades disponibles de ' + producto.nombre + '.');
@@ -437,6 +471,10 @@
 
                 if (!isNaN(cantidad)) {
                     $('.texto-stock[data-i="' + i + '"]').text(textoStock(linea.stock, cantidad));
+                    $('.texto-lotes[data-i="' + i + '"]')
+                        .toggleClass('text-muted', cantidad <= linea.stock)
+                        .toggleClass('text-danger', cantidad > linea.stock)
+                        .text(textoLotes(linea.lotes, cantidad));
                 }
             });
 

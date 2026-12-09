@@ -11,6 +11,7 @@ class ProductoSeeder extends Seeder
 {
     /**
      * Medicamentos de ejemplo. Varios comparten principio activo para probar los bioequivalentes.
+     * El nombre comercial siempre lleva la concentracion.
      */
     public function run(): void
     {
@@ -19,7 +20,7 @@ class ProductoSeeder extends Seeder
             ['MED-0001', '7800000010015', 'Paracetamol 500 mg', 'Paracetamol', '500 mg', 'Comprimido', 'Analgésicos', 'Laboratorio Chile', 'directa', 450, 990, 20],
             ['MED-0002', '7800000010022', 'Paracetamol 500 mg', 'Paracetamol', '500 mg', 'Comprimido', 'Analgésicos', 'Mintlab', 'directa', 380, 850, 20],
             ['MED-0003', '7800000010039', 'Paracetamol 1 g', 'Paracetamol', '1 g', 'Comprimido', 'Analgésicos', 'Saval', 'directa', 900, 1890, 10],
-            ['MED-0004', '7800000010046', 'Paracetamol Infantil', 'Paracetamol', '160 mg/5 ml', 'Jarabe', 'Analgésicos', 'Pasteur', 'directa', 1200, 2490, 5],
+            ['MED-0004', '7800000010046', 'Paracetamol Infantil 160 mg/5 ml', 'Paracetamol', '160 mg/5 ml', 'Jarabe', 'Analgésicos', 'Pasteur', 'directa', 1200, 2490, 5],
             ['MED-0005', '7800000010053', 'Ibuprofeno 400 mg', 'Ibuprofeno', '400 mg', 'Comprimido recubierto', 'Antiinflamatorios', 'Laboratorio Chile', 'directa', 600, 1290, 20],
             ['MED-0006', '7800000010060', 'Ibuprofeno 600 mg', 'Ibuprofeno', '600 mg', 'Comprimido recubierto', 'Antiinflamatorios', 'Andrómaco', 'directa', 950, 1990, 15],
             ['MED-0007', '7800000010077', 'Ketoprofeno 50 mg', 'Ketoprofeno', '50 mg', 'Cápsula', 'Antiinflamatorios', 'Saval', 'receta', 1800, 3990, 10],
@@ -34,7 +35,7 @@ class ProductoSeeder extends Seeder
             ['MED-0016', '7800000010169', 'Omeprazol 20 mg', 'Omeprazol', '20 mg', 'Cápsula', 'Antiácidos y digestivos', 'Laboratorio Chile', 'directa', 550, 1290, 15],
             ['MED-0017', '7800000010176', 'Vitamina C 1 g', 'Ácido ascórbico', '1 g', 'Comprimido', 'Vitaminas y suplementos', 'Bayer', 'directa', 2000, 4290, 5],
             ['MED-0018', '7800000010183', 'Clotrimazol 1%', 'Clotrimazol', '1%', 'Crema', 'Dermatológicos', 'Pasteur', 'directa', 1300, 2790, 5],
-            ['MED-0019', '7800000010190', 'Paracetamol con Codeína', 'Paracetamol + Codeína', '500 mg/30 mg', 'Comprimido', 'Analgésicos', 'Saval', 'receta_retenida', 1400, 3190, 5],
+            ['MED-0019', '7800000010190', 'Paracetamol con Codeína 500 mg/30 mg', 'Paracetamol + Codeína', '500 mg/30 mg', 'Comprimido', 'Analgésicos', 'Saval', 'receta_retenida', 1400, 3190, 5],
             ['MED-0020', '7800000010206', 'Tramadol 50 mg', 'Tramadol', '50 mg', 'Cápsula', 'Analgésicos', 'Andrómaco', 'receta_retenida', 2200, 4890, 5],
         ];
 

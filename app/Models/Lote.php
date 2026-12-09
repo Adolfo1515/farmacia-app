@@ -80,6 +80,16 @@ class Lote extends Model
             ->whereDate('fecha_vencimiento', '>', now()->toDateString());
     }
 
+    // Orden FEFO (RF-014): lotes disponibles con stock, primero el que vence antes.
+    // La usan la venta y la vista previa de lotes del punto de venta
+    public function scopeFefo($query)
+    {
+        return $query->disponibles()
+            ->where('stock_actual', '>', 0)
+            ->orderBy('fecha_vencimiento')
+            ->orderBy('id');
+    }
+
     // Lotes cuya fecha de vencimiento esta dentro del rango de un color del semaforo
     public function scopeSemaforo($query, $color)
     {

@@ -132,6 +132,16 @@ class Producto extends Model
         return self::COLORES_CONDICION[$this->condicion_venta] ?? 'bg-secondary';
     }
 
+    // Nombre con la concentracion. Si el nombre comercial ya la trae no se repite
+    public function getNombreCompletoAttribute()
+    {
+        if ($this->concentracion == '' || mb_stripos($this->nombre, $this->concentracion) !== false) {
+            return $this->nombre;
+        }
+
+        return $this->nombre . ' ' . $this->concentracion;
+    }
+
     // Stock disponible. Si la consulta uso conStock() se toma esa columna; si no, se calcula
     public function getStockDisponibleAttribute($valor)
     {
