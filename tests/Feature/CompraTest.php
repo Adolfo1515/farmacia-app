@@ -109,7 +109,8 @@ class CompraTest extends TestCase
 
         $this->assertDatabaseCount('compras', 0);
 
-        $this->crearOrden(100000, 9999999)->assertSessionHasNoErrors();
+        // El costo maximo es el precio de venta neto: round(1500 / 1,19) = 1261
+        $this->crearOrden(100000, 1261)->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('compras', 1);
     }
@@ -169,5 +170,76 @@ class CompraTest extends TestCase
 
         $this->assertDatabaseHas('compras', ['id' => $compra->id, 'estado' => Compra::ESTADO_RECIBIDA, 'numero_documento' => '12345']);
         $this->assertDatabaseHas('lotes', ['numero_lote' => 'L-1', 'stock_actual' => 10]);
+    }
+
+    // RF-009: el costo neto de la orden no puede superar el precio de venta neto del medicamento
+    public function test_orden_con_costo_mayor_que_el_precio_neto()
+    {
+        $this->assertEquals(1261, $this->producto->precio_neto);
+
+        $this->crearOrden(10, 1262)->assertSessionHasErrors([
+            'detalle.0.costo' => 'El costo neto ($1.262) no puede superar el precio de venta neto de Paracetamol 500 mg ($1.261).',
+        ]);
+
+        $this->assertDatabaseCount('compras', 0);
+
+        $this->crearOrden(10, 1261)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('compra_detalles', ['producto_id' => $this->producto->id, 'costo_unitario' => 1261]);
+    }
+
+    // RF-009: al editar la orden se aplica el mismo tope
+    public function test_editar_orden_con_costo_mayor_que_el_precio_neto()
+    {
+        list($compra, $detalle) = $this->ordenPendiente();
+
+        $this->actingAs($this->bodega)->put('/compras/' . $compra->id, [
+            'proveedor_id' => $this->proveedor->id,
+            'fecha' => now()->toDateString(),
+            'detalle' => [
+                ['producto_id' => $this->producto->id, 'cantidad' => 10, 'costo' => 1500],
+            ],
+        ])->assertSessionHasErrors('detalle.0.costo');
+
+        $this->assertDatabaseHas('compra_detalles', ['compra_id' => $compra->id, 'costo_unitario' => 800]);
+    }
+
+    // RF-009: en la recepcion tampoco se acepta un costo mayor que el precio de venta neto
+    public function test_recepcion_con_costo_mayor_que_el_precio_neto()
+    {
+        list($compra, $detalle) = $this->ordenPendiente();
+
+        $this->recepcionar($compra, $detalle, ['linea' => ['costo' => 1262]])
+            ->assertSessionHasErrors([
+                'lineas.' . $detalle->id . '.costo' => 'El costo neto ($1.262) no puede superar el precio de venta neto de Paracetamol 500 mg ($1.261).',
+            ]);
+
+        $this->assertDatabaseHas('compras', ['id' => $compra->id, 'estado' => Compra::ESTADO_PENDIENTE]);
+        $this->assertDatabaseCount('lotes', 0);
+
+        $this->recepcionar($compra, $detalle, ['linea' => ['costo' => 1261]])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('lotes', ['numero_lote' => 'L-1', 'costo_unitario' => 1261]);
+    }
+
+    // Cada linea del formulario muestra el costo y el precio de referencia del medicamento
+    public function test_formularios_muestran_costo_y_precio_de_referencia()
+    {
+        $this->actingAs($this->bodega)->get('/compras/crear')
+            ->assertOk()
+            ->assertSee('data-neto="1261"', false);
+
+        list($compra, $detalle) = $this->ordenPendiente();
+
+        $this->actingAs($this->bodega)->get('/compras/' . $compra->id . '/editar')
+            ->assertOk()
+            ->assertSee('Costo ref. $800', false)
+            ->assertSee('Precio venta $1.500', false)
+            ->assertSee('(neto $1.261)', false);
+
+        $this->actingAs($this->bodega)->get('/compras/' . $compra->id . '/recepcionar')
+            ->assertOk()
+            ->assertSee('(neto $1.261)', false)
+            ->assertSee('max="1261"', false);
     }
 }

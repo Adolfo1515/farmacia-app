@@ -68,6 +68,8 @@ class ProductoController extends Controller
             'stock_minimo' => 'required|integer|min:0|max:100000',
         ], [
             'precio_venta.gte' => 'El precio de venta no puede ser menor que el costo neto.',
+            'codigo.unique' => 'Ya existe un medicamento con este SKU.',
+            'codigo_barra.unique' => 'Ya existe un medicamento con este código de barras.',
         ]);
 
         Producto::create([
@@ -144,6 +146,8 @@ class ProductoController extends Controller
             'stock_minimo' => 'required|integer|min:0|max:100000',
         ], [
             'precio_venta.gte' => 'El precio de venta no puede ser menor que el costo neto.',
+            'codigo.unique' => 'Ya existe un medicamento con este SKU.',
+            'codigo_barra.unique' => 'Ya existe un medicamento con este código de barras.',
         ]);
 
         $producto->update([

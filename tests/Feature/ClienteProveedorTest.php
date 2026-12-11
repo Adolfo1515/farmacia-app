@@ -141,4 +141,55 @@ class ClienteProveedorTest extends TestCase
 
         $this->assertDatabaseCount('clientes', 0);
     }
+
+    // RF-008: el RUT duplicado se informa con un mensaje claro bajo el campo
+    public function test_rut_duplicado_muestra_el_error_bajo_el_campo()
+    {
+        $this->actingAs($this->admin)->post('/clientes', [
+            'rut' => '12.345.678-5',
+            'nombre' => 'Juan Pérez',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)
+            ->from('/clientes/crear')
+            ->post('/clientes', [
+                'rut' => '12.345.678-5',
+                'nombre' => 'Pedro Soto',
+            ])
+            ->assertRedirect('/clientes/crear')
+            ->assertSessionHasErrors(['rut' => 'Ya existe un cliente con este RUT.']);
+
+        // Al volver al formulario el mensaje queda bajo el campo, con invalid-feedback
+        $this->actingAs($this->admin)
+            ->from('/clientes/crear')
+            ->followingRedirects()
+            ->post('/clientes', [
+                'rut' => '12.345.678-5',
+                'nombre' => 'Pedro Soto',
+            ])
+            ->assertOk()
+            ->assertSee('is-invalid', false)
+            ->assertSee('<div class="invalid-feedback d-block">Ya existe un cliente con este RUT.</div>', false);
+
+        $this->assertDatabaseCount('clientes', 1);
+    }
+
+    // RF-008: el telefono invalido tambien se muestra bajo su campo
+    public function test_telefono_invalido_muestra_el_error_bajo_el_campo()
+    {
+        $this->actingAs($this->admin)
+            ->from('/proveedores/crear')
+            ->followingRedirects()
+            ->post('/proveedores', [
+                'rut' => '76.123.456-0',
+                'razon_social' => 'Droguería Sur',
+                'tipo' => 'drogueria',
+                'telefono' => '123',
+            ])
+            ->assertOk()
+            ->assertSee('is-invalid', false)
+            ->assertSee('<div class="invalid-feedback d-block">El teléfono debe tener 9 dígitos', false);
+
+        $this->assertDatabaseCount('proveedores', 0);
+    }
 }

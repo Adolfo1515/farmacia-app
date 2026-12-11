@@ -11,6 +11,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CompraController extends Controller
 {
@@ -258,6 +259,15 @@ class CompraController extends Controller
             'lineas.*.costo' => 'costo',
         ]);
 
+        // El costo neto de cada lote no puede superar el precio de venta neto del medicamento
+        $costos = [];
+
+        foreach ($compra->detalles as $detalle) {
+            $costos['lineas.' . $detalle->id . '.costo'] = [$detalle->producto, $request->input('lineas.' . $detalle->id . '.costo')];
+        }
+
+        $this->validarCostos($costos);
+
         // El mismo documento del mismo proveedor no se puede ingresar dos veces
         $repetido = Compra::where('proveedor_id', $compra->proveedor_id)
             ->where('tipo_documento', $request->tipo_documento)
@@ -337,6 +347,43 @@ class CompraController extends Controller
             'detalle.*.cantidad' => 'cantidad',
             'detalle.*.costo' => 'costo',
         ]);
+
+        // El costo neto de cada linea no puede superar el precio de venta neto del medicamento
+        $productos = Producto::whereIn('id', collect($request->detalle)->pluck('producto_id'))
+            ->get()
+            ->keyBy('id');
+
+        $costos = [];
+
+        foreach ($request->detalle as $i => $linea) {
+            $costos['detalle.' . $i . '.costo'] = [$productos[$linea['producto_id']], $linea['costo']];
+        }
+
+        $this->validarCostos($costos);
+    }
+
+    /**
+     * Revisa que el costo neto no supere el precio de venta sin IVA del medicamento (RF-009).
+     * Recibe por cada campo el producto y el costo ingresado. Si alguno no cumple, vuelve al formulario
+     * con el mensaje bajo ese campo.
+     */
+    private function validarCostos($costos)
+    {
+        $errores = [];
+
+        foreach ($costos as $campo => $datos) {
+            $producto = $datos[0];
+            $costo = (int) $datos[1];
+
+            if ($costo > $producto->precio_neto) {
+                $errores[$campo] = 'El costo neto ($' . number_format($costo, 0, ',', '.') . ') no puede superar el precio de venta neto de '
+                    . $producto->nombre_completo . ' ($' . number_format($producto->precio_neto, 0, ',', '.') . ').';
+            }
+        }
+
+        if ($errores) {
+            throw ValidationException::withMessages($errores);
+        }
     }
 
     /**

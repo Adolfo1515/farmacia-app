@@ -80,10 +80,46 @@ function telefonoValido(valor) {
     return /^\+56 [29] \d{4} \d{4}$/.test(valor) || /^\+56 [3-8]\d \d{3} \d{4}$/.test(valor);
 }
 
-// Marca el campo como invalido y bloquea el envio del formulario con el mensaje dado
+// Elemento despues del cual va el mensaje: el input-group o el Select2 si los hay, si no el mismo campo
+function contenedorMensaje(campo) {
+    const grupo = $(campo).closest('.input-group');
+
+    if (grupo.length) {
+        return grupo;
+    }
+
+    if ($(campo).next('.select2-container').length) {
+        return $(campo).next('.select2-container');
+    }
+
+    return $(campo);
+}
+
+// Muestra el mensaje bajo el campo con invalid-feedback (RF-008). Con mensaje vacio lo quita.
+// Usa el mismo elemento que deja el servidor, asi no se repite el mensaje
+function mostrarMensaje(campo, mensaje) {
+    const contenedor = contenedorMensaje(campo);
+    let aviso = contenedor.nextAll('.invalid-feedback').first();
+
+    $(campo).toggleClass('is-invalid', mensaje != '');
+
+    if (mensaje == '') {
+        aviso.remove();
+        return;
+    }
+
+    if (!aviso.length) {
+        aviso = $('<div class="invalid-feedback d-block">');
+        contenedor.after(aviso);
+    }
+
+    aviso.text(mensaje);
+}
+
+// Marca el campo como invalido, muestra el mensaje y bloquea el envio del formulario
 function marcarCampo(campo, mensaje) {
     campo.setCustomValidity(mensaje);
-    $(campo).toggleClass('is-invalid', mensaje != '');
+    mostrarMensaje(campo, mensaje);
 }
 
 $(function () {
@@ -127,3 +163,34 @@ $(function () {
         }
     });
 });
+
+// Validacion del navegador (required, min, max, pattern, etc.): el mensaje se muestra bajo cada campo
+// en vez del globo del navegador, y se actualiza mientras se corrige (RF-008)
+document.addEventListener('invalid', function (e) {
+    const campo = e.target;
+
+    if (!$(campo).closest('form').length) {
+        return;
+    }
+
+    e.preventDefault();
+    mostrarMensaje(campo, campo.validationMessage);
+
+    // Lleva la vista al primer campo con error del formulario
+    const primero = $(campo.form).find(':invalid').first()[0];
+
+    if (primero === campo && campo.focus) {
+        campo.focus();
+    }
+}, true);
+
+$(function () {
+    $(document).on('input change', 'form .is-invalid', function () {
+        if (!this.validity) {
+            return;
+        }
+
+        mostrarMensaje(this, this.validity.valid ? '' : this.validationMessage);
+    });
+});
+

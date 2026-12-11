@@ -36,7 +36,7 @@
                                     </select>
                                 </div>
                                 @error('tipo_documento')
-                                    <small class="text-danger">{{ $message }}</small>
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
@@ -52,7 +52,7 @@
                                         inputmode="numeric" pattern="\d{1,30}" title="Solo números" required>
                                 </div>
                                 @error('numero_documento')
-                                    <small class="text-danger">{{ $message }}</small>
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
@@ -67,7 +67,7 @@
                                         value="{{ old('fecha_recepcion', date('Y-m-d')) }}" required>
                                 </div>
                                 @error('fecha_recepcion')
-                                    <small class="text-danger">{{ $message }}</small>
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
@@ -103,6 +103,11 @@
                                             {{ $detalle->producto->nombre_completo }}
                                             <br>
                                             <small class="text-muted">{{ $detalle->producto->codigo }}</small>
+                                            <small class="text-muted d-block">
+                                                Costo ref. ${{ number_format($detalle->producto->costo_neto, 0, ',', '.') }}
+                                                · Precio venta ${{ number_format($detalle->producto->precio_venta, 0, ',', '.') }}
+                                                (neto ${{ number_format($detalle->producto->precio_neto, 0, ',', '.') }})
+                                            </small>
                                         </td>
                                         <td class="text-end">{{ $detalle->cantidad }}</td>
                                         <td>
@@ -110,7 +115,7 @@
                                                 class="form-control @error($campo . '.numero_lote') is-invalid @enderror"
                                                 value="{{ old($campo . '.numero_lote') }}" required>
                                             @error($campo . '.numero_lote')
-                                                <small class="text-danger">{{ $message }}</small>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
                                         </td>
                                         <td>
@@ -119,7 +124,7 @@
                                                 class="form-control @error($campo . '.fecha_vencimiento') is-invalid @enderror"
                                                 value="{{ old($campo . '.fecha_vencimiento') }}">
                                             @error($campo . '.fecha_vencimiento')
-                                                <small class="text-danger">{{ $message }}</small>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
                                         </td>
                                         <td>
@@ -128,16 +133,18 @@
                                                 class="form-control input-cantidad @error($campo . '.cantidad') is-invalid @enderror"
                                                 value="{{ old($campo . '.cantidad', $detalle->cantidad) }}">
                                             @error($campo . '.cantidad')
-                                                <small class="text-danger">{{ $message }}</small>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
                                         </td>
                                         <td>
                                             <input type="number" name="lineas[{{ $detalle->id }}][costo]" min="1"
-                                                max="9999999" step="1" required
+                                                max="{{ $detalle->producto->precio_neto }}" step="1" required
+                                                data-neto="{{ $detalle->producto->precio_neto }}"
+                                                data-nombre="{{ $detalle->producto->nombre_completo }}"
                                                 class="form-control input-costo @error($campo . '.costo') is-invalid @enderror"
                                                 value="{{ old($campo . '.costo', (int) $detalle->costo_unitario) }}">
                                             @error($campo . '.costo')
-                                                <small class="text-danger">{{ $message }}</small>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
                                         </td>
                                         <td class="text-end align-middle subtotal">$0</td>
@@ -182,6 +189,19 @@
 
                 $('#total').text('$' + total.toLocaleString('es-CL'));
             }
+
+            // El costo neto no puede superar el precio de venta neto del medicamento (RF-009)
+            $('#tabla-recepcion').on('input', '.input-costo', function () {
+                const costo = parseInt($(this).val());
+                const neto = parseInt($(this).data('neto'));
+
+                if (!isNaN(costo) && costo > neto) {
+                    marcarCampo(this, 'El costo neto ($' + costo.toLocaleString('es-CL') + ') no puede superar el precio de venta neto de '
+                        + $(this).data('nombre') + ' ($' + neto.toLocaleString('es-CL') + ').');
+                } else {
+                    marcarCampo(this, '');
+                }
+            });
 
             $('#tabla-recepcion').on('input', '.input-cantidad, .input-costo', calcularTotales);
 

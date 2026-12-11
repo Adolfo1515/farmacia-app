@@ -348,4 +348,51 @@ class ReporteTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/reportes/otro')->assertNotFound();
     }
+
+    // RF-023: en una sola pantalla se elige el reporte y los filtros, y cada boton usa lo seleccionado
+    public function test_reportes_en_un_solo_paso_desde_la_pantalla_unica()
+    {
+        $this->crearDatos();
+
+        $this->actingAs($this->admin)->get(route('reportes.index'))
+            ->assertOk()
+            ->assertSee('name="reporte"', false)
+            ->assertSee('value="ver"', false)
+            ->assertSee('value="pdf"', false)
+            ->assertSee('value="excel"', false);
+
+        $parametros = [
+            'reporte' => 'ventas',
+            'desde' => now()->subDays(5)->toDateString(),
+            'hasta' => now()->toDateString(),
+        ];
+
+        // Ver: muestra las tablas en la misma pantalla con los filtros enviados
+        $ver = $this->actingAs($this->admin)->get(route('reportes.index', $parametros + ['accion' => 'ver']));
+        $ver->assertOk()->assertSee('Ventas por período y vendedor');
+        $this->assertEquals('ventas', $ver->viewData('reporte'));
+        $this->assertEquals($parametros['desde'], $ver->viewData('filtros')['desde']);
+        $this->assertNotEmpty($ver->viewData('tablas'));
+
+        // PDF y Excel directo, sin filtrar antes
+        $this->actingAs($this->admin)->get(route('reportes.index', $parametros + ['accion' => 'pdf']))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->actingAs($this->admin)->get(route('reportes.index', $parametros + ['accion' => 'excel']))
+            ->assertOk()
+            ->assertDownload('reporte-ventas-' . now()->format('Y-m-d') . '.xlsx');
+    }
+
+    // El bodeguero no puede pedir un reporte de ventas desde la pantalla unica
+    public function test_pantalla_unica_respeta_el_rol()
+    {
+        foreach (['ver', 'pdf', 'excel'] as $accion) {
+            $this->actingAs($this->bodega)->get(route('reportes.index', ['reporte' => 'ventas', 'accion' => $accion]))
+                ->assertForbidden();
+        }
+
+        $this->actingAs($this->bodega)->get(route('reportes.index', ['reporte' => 'inventario', 'accion' => 'pdf']))
+            ->assertOk();
+    }
 }

@@ -47,16 +47,6 @@
                     </div>
                     <div class="card-body">
 
-                        @if ($errors->any())
-                            <div class="alert alert-danger">
-                                <ul class="mb-0">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
-
                         @if ($totales['cantidad_ventas'] == 0)
                             <div class="alert alert-light-warning mb-3">
                                 No hay ventas pendientes de cierre.
@@ -74,9 +64,13 @@
 
                             <div class="mb-3">
                                 <label for="efectivo_contado" class="form-label">Efectivo contado <span class="text-danger">*</span></label>
-                                <input type="number" name="efectivo_contado" id="efectivo_contado" class="form-control"
+                                <input type="number" name="efectivo_contado" id="efectivo_contado"
+                                    class="form-control @error('efectivo_contado') is-invalid @enderror"
                                     min="0" max="99999999" step="1" value="{{ old('efectivo_contado') }}" required
                                     @disabled($totales['cantidad_ventas'] == 0)>
+                                @error('efectivo_contado')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
                                 <small class="text-muted">Efectivo de las ventas, sin incluir el fondo inicial de caja</small>
                             </div>
 
@@ -89,8 +83,11 @@
                                 <label for="observacion" class="form-label">
                                     Observación <span class="text-danger d-none" id="obs-requerida">*</span>
                                 </label>
-                                <textarea name="observacion" id="observacion" class="form-control" rows="3" maxlength="255"
+                                <textarea name="observacion" id="observacion" class="form-control @error('observacion') is-invalid @enderror" rows="3" maxlength="255"
                                     @disabled($totales['cantidad_ventas'] == 0)>{{ old('observacion') }}</textarea>
+                                @error('observacion')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
                                 <small class="text-muted">Obligatoria si hay diferencia.</small>
                             </div>
 

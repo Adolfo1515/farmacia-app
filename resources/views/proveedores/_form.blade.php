@@ -10,7 +10,7 @@
                     data-formato="rut" required>
             </div>
             @error('rut')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -25,7 +25,7 @@
                     value="{{ old('razon_social', $proveedor->razon_social ?? '') }}" placeholder="Nombre de la empresa" maxlength="150" required>
             </div>
             @error('razon_social')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -44,7 +44,7 @@
                 </select>
             </div>
             @error('tipo')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -62,7 +62,7 @@
                     pattern="[\p{L} '.\-]+" title="Solo letras, espacios, apóstrofo, guion y punto">
             </div>
             @error('contacto')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -78,7 +78,7 @@
                     data-formato="telefono">
             </div>
             @error('telefono')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -92,7 +92,7 @@
                     value="{{ old('email', $proveedor->email ?? '') }}" placeholder="correo@ejemplo.cl" maxlength="100">
             </div>
             @error('email')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -106,6 +106,6 @@
             value="{{ old('direccion', $proveedor->direccion ?? '') }}" placeholder="Calle, número y comuna" maxlength="255">
     </div>
     @error('direccion')
-        <small class="text-danger">{{ $message }}</small>
+        <div class="invalid-feedback d-block">{{ $message }}</div>
     @enderror
 </div>

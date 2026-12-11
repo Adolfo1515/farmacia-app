@@ -55,6 +55,7 @@ class UsuarioController extends Controller
             'password' => 'required|min:8|confirmed',
         ], [
             'name.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
+            'email.unique' => 'Ya existe un usuario con este correo.',
         ]);
 
         $usuario = User::create([
@@ -97,6 +98,7 @@ class UsuarioController extends Controller
             'password' => 'nullable|min:8|confirmed',
         ], [
             'name.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
+            'email.unique' => 'Ya existe un usuario con este correo.',
         ]);
 
         // El administrador no puede quitarse a si mismo el rol de administrador

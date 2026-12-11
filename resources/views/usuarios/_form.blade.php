@@ -10,7 +10,7 @@
                     pattern="[\p{L} '.\-]+" title="Solo letras, espacios, apóstrofo, guion y punto" required>
             </div>
             @error('name')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -24,7 +24,7 @@
                     value="{{ old('email', $usuario->email ?? '') }}" placeholder="correo@ejemplo.cl" maxlength="100" required>
             </div>
             @error('email')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -44,7 +44,7 @@
                 </select>
             </div>
             @error('rol')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -64,7 +64,7 @@
                 <small class="text-muted">Déjela en blanco para no cambiarla.</small>
             @endisset
             @error('password')
-                <small class="text-danger d-block">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>

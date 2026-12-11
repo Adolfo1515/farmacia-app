@@ -11,7 +11,7 @@
                     value="{{ old('codigo', $producto->codigo ?? '') }}" placeholder="MED-0001" maxlength="30" required>
             </div>
             @error('codigo')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -28,7 +28,7 @@
                     title="Debe tener 13 dígitos" required>
             </div>
             @error('codigo_barra')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -42,7 +42,7 @@
                     value="{{ old('nombre', $producto->nombre ?? '') }}" placeholder="Nombre con que se vende" maxlength="150" required>
             </div>
             @error('nombre')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -60,7 +60,7 @@
                     required>
             </div>
             @error('principio_activo')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -75,7 +75,7 @@
                     value="{{ old('concentracion', $producto->concentracion ?? '') }}" placeholder="Ej. 500 mg" maxlength="50">
             </div>
             @error('concentracion')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -95,7 +95,7 @@
                 </datalist>
             </div>
             @error('forma_farmaceutica')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -119,7 +119,7 @@
                 </select>
             </div>
             @error('categoria_id')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -140,7 +140,7 @@
                 </select>
             </div>
             @error('laboratorio_id')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -160,7 +160,7 @@
                 </select>
             </div>
             @error('condicion_venta')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -179,7 +179,7 @@
                     value="{{ old('costo_neto', isset($producto) ? (int) $producto->costo_neto : '') }}" placeholder="Sin IVA">
             </div>
             @error('costo_neto')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -194,7 +194,7 @@
                     value="{{ old('precio_venta', isset($producto) ? (int) $producto->precio_venta : '') }}" placeholder="IVA incluido">
             </div>
             @error('precio_venta')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -209,7 +209,7 @@
                     value="{{ old('stock_minimo', $producto->stock_minimo ?? 0) }}">
             </div>
             @error('stock_minimo')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>

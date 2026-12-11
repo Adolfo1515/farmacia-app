@@ -10,7 +10,7 @@
                     data-formato="rut" required>
             </div>
             @error('rut')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -25,7 +25,7 @@
                     pattern="[\p{L} '.\-]+" title="Solo letras, espacios, apóstrofo, guion y punto" required>
             </div>
             @error('nombre')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -43,7 +43,7 @@
                     data-formato="telefono">
             </div>
             @error('telefono')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -57,7 +57,7 @@
                     value="{{ old('email', $cliente->email ?? '') }}" placeholder="correo@ejemplo.cl" maxlength="100">
             </div>
             @error('email')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>

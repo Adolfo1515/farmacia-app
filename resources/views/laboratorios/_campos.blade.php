@@ -13,7 +13,7 @@
     </div>
     @if ($mostrarErrores)
         @error('nombre')
-            <small class="text-danger">{{ $message }}</small>
+            <div class="invalid-feedback d-block">{{ $message }}</div>
         @enderror
     @endif
 </div>

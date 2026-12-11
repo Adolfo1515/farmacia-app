@@ -63,6 +63,7 @@ class ProveedorController extends Controller
             'direccion' => 'nullable|max:255',
         ], [
             'contacto.regex' => 'El contacto solo puede contener letras, espacios, apóstrofo, guion y punto.',
+            'rut.unique' => 'Ya existe un proveedor con este RUT.',
         ]);
 
         Proveedor::create([
@@ -111,6 +112,7 @@ class ProveedorController extends Controller
             'direccion' => 'nullable|max:255',
         ], [
             'contacto.regex' => 'El contacto solo puede contener letras, espacios, apóstrofo, guion y punto.',
+            'rut.unique' => 'Ya existe un proveedor con este RUT.',
         ]);
 
         $proveedor->update([

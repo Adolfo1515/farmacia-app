@@ -13,7 +13,7 @@
     </div>
     @if ($mostrarErrores)
         @error('nombre')
-            <small class="text-danger">{{ $message }}</small>
+            <div class="invalid-feedback d-block">{{ $message }}</div>
         @enderror
     @endif
 </div>
@@ -25,7 +25,7 @@
         placeholder="Opcional" maxlength="255">{{ $mostrarErrores ? old('descripcion') : '' }}</textarea>
     @if ($mostrarErrores)
         @error('descripcion')
-            <small class="text-danger">{{ $message }}</small>
+            <div class="invalid-feedback d-block">{{ $message }}</div>
         @enderror
     @endif
 </div>

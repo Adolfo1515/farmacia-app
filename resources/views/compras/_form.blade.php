@@ -29,7 +29,7 @@
                 @endforeach
             </select>
             @error('proveedor_id')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -44,7 +44,7 @@
                     value="{{ old('fecha', isset($compra) ? $compra->fecha->format('Y-m-d') : date('Y-m-d')) }}">
             </div>
             @error('fecha')
-                <small class="text-danger">{{ $message }}</small>
+                <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
         </div>
     </div>
@@ -55,7 +55,7 @@
     <textarea name="observacion" id="observacion" rows="2" class="form-control @error('observacion') is-invalid @enderror"
         placeholder="Condiciones de entrega, contacto, etc." maxlength="1000">{{ old('observacion', $compra->observacion ?? '') }}</textarea>
     @error('observacion')
-        <small class="text-danger">{{ $message }}</small>
+        <div class="invalid-feedback d-block">{{ $message }}</div>
     @enderror
 </div>
 
@@ -78,33 +78,48 @@
         </thead>
         <tbody>
             @foreach ($lineas as $i => $linea)
+                @php
+                    // Medicamento elegido en la linea, para mostrar su costo y precio de referencia
+                    $elegido = $productos->firstWhere('id', $linea['producto_id'] ?? null);
+                @endphp
                 <tr>
                     <td>
                         <select name="detalle[{{ $i }}][producto_id]" class="form-select select-producto" required>
                             <option value="">Seleccione...</option>
                             @foreach ($productos as $producto)
                                 <option value="{{ $producto->id }}" data-costo="{{ (int) $producto->costo_neto }}"
+                                    data-precio="{{ (int) $producto->precio_venta }}" data-neto="{{ $producto->precio_neto }}"
+                                    data-nombre="{{ $producto->nombre_completo }}"
                                     @selected(($linea['producto_id'] ?? '') == $producto->id)>
                                     {{ $producto->codigo }} - {{ $producto->nombre_completo }}{{ $producto->estado ? '' : ' (inactivo)' }}
                                 </option>
                             @endforeach
                         </select>
                         @error('detalle.' . $i . '.producto_id')
-                            <small class="text-danger">{{ $message }}</small>
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
+                        <small class="text-muted d-block mt-1 texto-referencia">
+                            @if ($elegido)
+                                Costo ref. ${{ number_format($elegido->costo_neto, 0, ',', '.') }}
+                                · Precio venta ${{ number_format($elegido->precio_venta, 0, ',', '.') }}
+                                (neto ${{ number_format($elegido->precio_neto, 0, ',', '.') }})
+                            @endif
+                        </small>
                     </td>
                     <td>
-                        <input type="number" name="detalle[{{ $i }}][cantidad]" class="form-control input-cantidad" min="1"
+                        <input type="number" name="detalle[{{ $i }}][cantidad]" min="1"
+                            class="form-control input-cantidad @error('detalle.' . $i . '.cantidad') is-invalid @enderror"
                             max="100000" step="1" required value="{{ $linea['cantidad'] ?? '' }}">
                         @error('detalle.' . $i . '.cantidad')
-                            <small class="text-danger">{{ $message }}</small>
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
                     </td>
                     <td>
-                        <input type="number" name="detalle[{{ $i }}][costo]" class="form-control input-costo" min="1"
-                            max="9999999" step="1" required value="{{ $linea['costo'] ?? '' }}" placeholder="Neto">
+                        <input type="number" name="detalle[{{ $i }}][costo]" min="1"
+                            class="form-control input-costo @error('detalle.' . $i . '.costo') is-invalid @enderror"
+                            max="{{ $elegido ? $elegido->precio_neto : 9999999 }}" step="1" required value="{{ $linea['costo'] ?? '' }}" placeholder="Neto">
                         @error('detalle.' . $i . '.costo')
-                            <small class="text-danger">{{ $message }}</small>
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
                     </td>
                     <td class="text-end align-middle subtotal">$0</td>
@@ -137,11 +152,14 @@
             <select name="detalle[__i__][producto_id]" class="form-select select-producto" required>
                 <option value="">Seleccione...</option>
                 @foreach ($productos as $producto)
-                    <option value="{{ $producto->id }}" data-costo="{{ (int) $producto->costo_neto }}">
+                    <option value="{{ $producto->id }}" data-costo="{{ (int) $producto->costo_neto }}"
+                        data-precio="{{ (int) $producto->precio_venta }}" data-neto="{{ $producto->precio_neto }}"
+                        data-nombre="{{ $producto->nombre_completo }}">
                         {{ $producto->codigo }} - {{ $producto->nombre_completo }}{{ $producto->estado ? '' : ' (inactivo)' }}
                     </option>
                 @endforeach
             </select>
+            <small class="text-muted d-block mt-1 texto-referencia"></small>
         </td>
         <td>
             <input type="number" name="detalle[__i__][cantidad]" class="form-control input-cantidad" min="1" max="100000" step="1" value="1" required>
@@ -222,19 +240,62 @@
                 calcularTotales();
             });
 
-            // Al elegir el medicamento se propone su costo neto del catalogo
-            $('#tabla-detalle').on('change', '.select-producto', function () {
-                const costo = $(this).find('option:selected').data('costo');
-                const inputCosto = $(this).closest('tr').find('.input-costo');
+            // Muestra el costo y el precio de referencia del medicamento y fija el tope del costo (RF-009)
+            function actualizarReferencia(fila) {
+                const opcion = fila.find('.select-producto option:selected');
+                const inputCosto = fila.find('.input-costo');
 
-                if (costo !== undefined) {
-                    inputCosto.val(costo);
+                if (opcion.val() == '' || opcion.data('neto') === undefined) {
+                    fila.find('.texto-referencia').text('');
+                    inputCosto.attr('max', 9999999);
+                    return;
                 }
 
+                fila.find('.texto-referencia').text('Costo ref. ' + formatoPesos(opcion.data('costo'))
+                    + ' · Precio venta ' + formatoPesos(opcion.data('precio'))
+                    + ' (neto ' + formatoPesos(opcion.data('neto')) + ')');
+                inputCosto.attr('max', opcion.data('neto'));
+            }
+
+            // El costo neto no puede superar el precio de venta neto del medicamento
+            function revisarCosto(fila) {
+                const opcion = fila.find('.select-producto option:selected');
+                const inputCosto = fila.find('.input-costo');
+                const costo = parseInt(inputCosto.val());
+                const neto = parseInt(opcion.data('neto'));
+
+                if (!isNaN(costo) && !isNaN(neto) && costo > neto) {
+                    marcarCampo(inputCosto[0], 'El costo neto (' + formatoPesos(costo) + ') no puede superar el precio de venta neto de '
+                        + opcion.data('nombre') + ' (' + formatoPesos(neto) + ').');
+                } else {
+                    marcarCampo(inputCosto[0], '');
+                }
+            }
+
+            // Al elegir el medicamento se propone su costo neto del catalogo
+            $('#tabla-detalle').on('change', '.select-producto', function () {
+                const fila = $(this).closest('tr');
+                const costo = $(this).find('option:selected').data('costo');
+
+                if (costo !== undefined) {
+                    fila.find('.input-costo').val(costo);
+                }
+
+                actualizarReferencia(fila);
+                revisarCosto(fila);
                 calcularTotales();
             });
 
+            $('#tabla-detalle').on('input', '.input-costo', function () {
+                revisarCosto($(this).closest('tr'));
+            });
+
             $('#tabla-detalle').on('input', '.input-cantidad, .input-costo', calcularTotales);
+
+            // Las lineas que vienen del servidor (editar o error de validacion) ya traen su referencia
+            $('#tabla-detalle tbody tr').each(function () {
+                actualizarReferencia($(this));
+            });
 
             calcularTotales();
         });

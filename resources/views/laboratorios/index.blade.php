@@ -158,7 +158,7 @@
                 $('#formEditar').attr('action', boton.data('url'));
                 $('#editar_id').val(boton.data('id'));
                 $('#editar_nombre').val(boton.data('nombre'));
-                $('#modalEditar .text-danger').remove();
+                $('#modalEditar .invalid-feedback').remove();
                 $('#modalEditar .is-invalid').removeClass('is-invalid');
 
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditar')).show();

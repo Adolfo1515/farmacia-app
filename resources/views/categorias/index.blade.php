@@ -162,7 +162,7 @@
                 $('#editar_id').val(boton.data('id'));
                 $('#editar_nombre').val(boton.data('nombre'));
                 $('#editar_descripcion').val(boton.data('descripcion'));
-                $('#modalEditar .text-danger').remove();
+                $('#modalEditar .invalid-feedback').remove();
                 $('#modalEditar .is-invalid').removeClass('is-invalid');
 
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditar')).show();

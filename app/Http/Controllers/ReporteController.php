@@ -71,28 +71,61 @@ class ReporteController extends Controller
     const DIAS = [30, 60, 90, 180];
 
     /**
-     * Lista de reportes que puede ver el usuario.
+     * Pantalla unica de reportes (RF-023): se elige el reporte y sus filtros, y con un solo clic
+     * se ve en pantalla o se descarga en PDF o Excel con lo que esta seleccionado.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $reportes = array_filter(self::REPORTES, function ($item) {
-            return in_array(Auth::user()->rol, $item['roles']);
-        });
+        $reporte = $request->input('reporte');
 
-        return view('reportes.index', compact('reportes'));
+        // Sin reporte elegido solo se muestra el formulario
+        if (!array_key_exists($reporte, self::REPORTES)) {
+            return $this->pantalla($request, null);
+        }
+
+        $this->verificarAcceso($reporte);
+
+        if ($request->input('accion') == 'pdf') {
+            return $this->pdf($request, $reporte);
+        }
+
+        if ($request->input('accion') == 'excel') {
+            return $this->excel($request, $reporte);
+        }
+
+        return $this->pantalla($request, $reporte);
     }
 
     /**
-     * Reporte en pantalla con sus filtros.
+     * Reporte en pantalla. Se mantiene la ruta reportes/{reporte} y muestra la misma pantalla unica.
      */
     public function show(Request $request, $reporte)
     {
         $this->verificarAcceso($reporte);
 
+        return $this->pantalla($request, $reporte);
+    }
+
+    /**
+     * Arma la pantalla de reportes con la lista segun el rol, los filtros y, si hay reporte elegido, sus tablas.
+     */
+    private function pantalla(Request $request, $reporte)
+    {
+        $reportes = array_filter(self::REPORTES, function ($item) {
+            return in_array(Auth::user()->rol, $item['roles']);
+        });
+
         $filtros = $this->filtros($request);
-        $tablas = $this->tablas($reporte, $filtros);
-        $config = self::REPORTES[$reporte];
-        $textoFiltros = $this->textoFiltros($reporte, $filtros);
+        $tablas = [];
+        $config = null;
+        $textoFiltros = '';
+
+        if ($reporte) {
+            $tablas = $this->tablas($reporte, $filtros);
+            $config = self::REPORTES[$reporte];
+            $textoFiltros = $this->textoFiltros($reporte, $filtros);
+        }
+
         $semaforo = Lote::SEMAFORO;
         $dias = self::DIAS;
 
@@ -100,7 +133,8 @@ class ReporteController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('reportes.show', compact(
+        return view('reportes.index', compact(
+            'reportes',
             'reporte',
             'config',
             'filtros',

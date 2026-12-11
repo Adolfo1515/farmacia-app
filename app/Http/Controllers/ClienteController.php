@@ -58,6 +58,7 @@ class ClienteController extends Controller
             'email' => 'nullable|email|max:100',
         ], [
             'nombre.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
+            'rut.unique' => 'Ya existe un cliente con este RUT.',
         ]);
 
         Cliente::create([
@@ -98,6 +99,7 @@ class ClienteController extends Controller
             'email' => 'nullable|email|max:100',
         ], [
             'nombre.regex' => 'El nombre solo puede contener letras, espacios, apóstrofo, guion y punto.',
+            'rut.unique' => 'Ya existe un cliente con este RUT.',
         ]);
 
         $cliente->update([

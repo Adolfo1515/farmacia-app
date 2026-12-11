@@ -142,6 +142,12 @@ class Producto extends Model
         return $this->nombre . ' ' . $this->concentracion;
     }
 
+    // Precio de venta sin IVA. Es el tope del costo neto en compras y recepciones (RF-009)
+    public function getPrecioNetoAttribute()
+    {
+        return (int) round($this->precio_venta / (1 + Venta::IVA));
+    }
+
     // Stock disponible. Si la consulta uso conStock() se toma esa columna; si no, se calcula
     public function getStockDisponibleAttribute($valor)
     {
