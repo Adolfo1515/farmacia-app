@@ -34,7 +34,7 @@
                     <table class="table table-striped mb-0">
                         <thead>
                             <tr>
-                                <th style="width: 90px;">Acciones</th>
+                                <th style="width: 130px;">Acciones</th>
                                 <th>SKU</th>
                                 <th>Nombre comercial</th>
                                 <th>Principio activo</th>
@@ -55,6 +55,11 @@
                                             <a href="{{ route('productos.edit', $producto) }}" class="btn btn-sm btn-success"
                                                 title="Editar">
                                                 <i class="bi bi-pencil-square"></i>
+                                            </a>
+
+                                            <a href="{{ route('kardex.index', ['producto_id' => $producto->id]) }}"
+                                                class="btn btn-sm btn-light-secondary" title="Ver kardex">
+                                                <i class="bi bi-list-columns-reverse"></i>
                                             </a>
 
                                             <form action="{{ route('productos.estado', $producto) }}" method="POST"

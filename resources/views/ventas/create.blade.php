@@ -432,7 +432,9 @@
                 ajax: {
                     url: '{{ route('ventas.productos') }}',
                     dataType: 'json',
-                    delay: 250
+                    delay: 250,
+                    // Sin cache: cada busqueda consulta al servidor y trae los datos actuales
+                    cache: false
                 }
             }).on('select2:select', function (e) {
                 const producto = e.params.data;
@@ -455,7 +457,9 @@
                 ajax: {
                     url: '{{ route('ventas.clientes') }}',
                     dataType: 'json',
-                    delay: 250
+                    delay: 250,
+                    // Sin cache: cada busqueda consulta al servidor y trae los datos actuales
+                    cache: false
                 }
             }).on('select2:close', enfocarCodigo);
 
@@ -567,6 +571,7 @@
             // Deja la pantalla lista para la siguiente venta
             function limpiarVenta() {
                 carrito = [];
+                $('#buscar-producto').val(null).trigger('change');
                 $('#cliente_id').val(null).trigger('change');
                 $('#medio_pago').val('efectivo').trigger('change');
                 $('#monto_recibido').val('');

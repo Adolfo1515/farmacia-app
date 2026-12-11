@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-heading">
         <h3>Kardex de movimientos</h3>
-        <p class="text-subtitle text-muted">Entradas y salidas de cada lote en orden cronológico. Registro de solo lectura.</p>
+        <p class="text-subtitle text-muted">Entradas y salidas de cada lote con su saldo y el saldo del medicamento. Registro de solo lectura.</p>
     </div>
 
     <section class="section">
@@ -63,6 +63,13 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div class="col-6 col-md-3">
+                            <label for="orden" class="form-label mb-1">Orden</label>
+                            <select name="orden" id="orden" class="form-select">
+                                <option value="desc" @selected($orden == 'desc')>Más recientes primero</option>
+                                <option value="asc" @selected($orden == 'asc')>Cronológico (más antiguos primero)</option>
+                            </select>
+                        </div>
                         <div class="col-12 col-md-3 d-flex gap-2">
                             <button type="submit" class="btn btn-primary w-100">Filtrar</button>
                             <a href="{{ route('kardex.index') }}" class="btn btn-light-secondary w-100">Limpiar</a>
@@ -70,47 +77,78 @@
                     </div>
                 </form>
 
+                @if ($resumen)
+                    <div class="border rounded p-3 mb-3">
+                        <h6 class="mb-3">{{ $producto->codigo }} - {{ $producto->nombre }}</h6>
+                        <div class="row g-2 text-center">
+                            <div class="col-6 col-md-3">
+                                <div class="text-muted small">Stock actual</div>
+                                <div class="fs-4 fw-bold">{{ $resumen['stock'] }}</div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="text-muted small">Disponible para venta</div>
+                                <div class="fs-4 fw-bold">{{ $resumen['disponible'] }}</div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="text-muted small">Entradas del período</div>
+                                <div class="fs-4 fw-bold text-success">{{ $resumen['entradas'] ? '+' . $resumen['entradas'] : 0 }}</div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="text-muted small">Salidas del período</div>
+                                <div class="fs-4 fw-bold text-danger">{{ $resumen['salidas'] ? '-' . $resumen['salidas'] : 0 }}</div>
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-2">
+                            El stock actual suma todos los lotes y es igual al saldo del medicamento del último movimiento.
+                            @if ($resumen['disponible'] != $resumen['stock'])
+                                La diferencia con lo disponible para venta son unidades en lotes vencidos o en cuarentena.
+                            @endif
+                        </small>
+                    </div>
+                @endif
+
                 <div class="table-responsive">
                     <table class="table table-striped mb-0">
                         <thead>
                             <tr>
-                                <th style="width: 150px;">Fecha y hora</th>
+                                <th style="width: 110px;">Fecha</th>
                                 <th>Tipo</th>
-                                <th>Medicamento</th>
-                                <th>Lote</th>
-                                <th class="text-end">Cantidad</th>
-                                <th class="text-end">Saldo</th>
-                                <th>Usuario</th>
                                 <th>Documento</th>
-                                <th>Observación</th>
+                                @if (!$producto)
+                                    <th>Medicamento</th>
+                                @endif
+                                <th>Lote</th>
+                                <th class="text-end">Entrada</th>
+                                <th class="text-end">Salida</th>
+                                <th class="text-end">Saldo del lote</th>
+                                <th class="text-end">Saldo del medicamento</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($movimientos as $movimiento)
                                 <tr>
-                                    <td>{{ $movimiento->created_at->format('d/m/Y H:i:s') }}</td>
+                                    <td>
+                                        {{ $movimiento->created_at->format('d/m/Y') }}
+                                        <br>
+                                        <small class="text-muted">{{ $movimiento->created_at->format('H:i:s') }}</small>
+                                    </td>
                                     <td>
                                         <span class="badge {{ $movimiento->esSalida() ? 'bg-light-danger' : 'bg-light-success' }}">
                                             {{ $movimiento->nombre_tipo }}
                                         </span>
-                                    </td>
-                                    <td>
-                                        {{ $movimiento->producto->nombre }}
                                         <br>
-                                        <small class="text-muted">{{ $movimiento->producto->codigo }}</small>
+                                        <small class="text-muted">{{ $movimiento->user->name ?? '—' }}</small>
+                                        @if (!$movimiento->venta && !$movimiento->compra && $movimiento->observacion)
+                                            <br>
+                                            <small class="text-muted">{{ $movimiento->observacion }}</small>
+                                        @endif
                                     </td>
-                                    <td>{{ $movimiento->lote->numero_lote }}</td>
-                                    <td class="text-end {{ $movimiento->esSalida() ? 'text-danger' : 'text-success' }}">
-                                        {{ $movimiento->esSalida() ? '-' : '+' }}{{ $movimiento->cantidad }}
-                                    </td>
-                                    <td class="text-end fw-bold">{{ $movimiento->saldo }}</td>
-                                    <td>{{ $movimiento->user->name ?? '—' }}</td>
                                     <td>
                                         @if ($movimiento->venta)
                                             @if (auth()->user()->tieneRol(['admin', 'vendedor']))
-                                                <a href="{{ route('ventas.show', $movimiento->venta) }}">Venta {{ $movimiento->venta->folio }}</a>
+                                                <a href="{{ route('ventas.show', $movimiento->venta) }}">Venta folio {{ $movimiento->venta->folio }}</a>
                                             @else
-                                                Venta {{ $movimiento->venta->folio }}
+                                                Venta folio {{ $movimiento->venta->folio }}
                                             @endif
                                         @elseif ($movimiento->compra)
                                             <a href="{{ route('compras.show', $movimiento->compra) }}">{{ $movimiento->compra->numero }}</a>
@@ -118,11 +156,23 @@
                                             <span class="text-muted">-</span>
                                         @endif
                                     </td>
-                                    <td><small>{{ $movimiento->observacion }}</small></td>
+                                    @if (!$producto)
+                                        <td>
+                                            <a href="{{ route('kardex.index', ['producto_id' => $movimiento->producto_id]) }}"
+                                                title="Ver kardex del medicamento">{{ $movimiento->producto->nombre }}</a>
+                                            <br>
+                                            <small class="text-muted">{{ $movimiento->producto->codigo }}</small>
+                                        </td>
+                                    @endif
+                                    <td>{{ $movimiento->lote->numero_lote }}</td>
+                                    <td class="text-end text-success">{{ $movimiento->esSalida() ? '' : '+' . $movimiento->cantidad }}</td>
+                                    <td class="text-end text-danger">{{ $movimiento->esSalida() ? '-' . $movimiento->cantidad : '' }}</td>
+                                    <td class="text-end">{{ $movimiento->saldo }}</td>
+                                    <td class="text-end fw-bold">{{ $movimiento->saldo_producto }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="text-center text-muted py-4">No hay movimientos para los filtros seleccionados.</td>
+                                    <td colspan="{{ $producto ? 8 : 9 }}" class="text-center text-muted py-4">No hay movimientos para los filtros seleccionados.</td>
                                 </tr>
                             @endforelse
                         </tbody>

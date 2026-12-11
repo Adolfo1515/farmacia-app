@@ -57,6 +57,9 @@
                             <a href="{{ route('lotes.index') }}" class="btn btn-light-secondary w-100">Limpiar</a>
                         </div>
                     </div>
+                    <small class="text-muted d-block mt-2">
+                        Los lotes que llegan a stock 0 quedan agotados y no se listan por defecto. Para verlos elija el estado Agotado.
+                    </small>
                 </form>
 
                 <div class="table-responsive">
@@ -82,6 +85,11 @@
                                         {{ $lote->producto->nombre }}
                                         <br>
                                         <small class="text-muted">{{ $lote->producto->codigo }}</small>
+                                        ·
+                                        <small>
+                                            <a href="{{ route('kardex.index', ['producto_id' => $lote->producto_id]) }}"
+                                                title="Kardex del medicamento con todos sus lotes">Ver kardex</a>
+                                        </small>
                                     </td>
                                     <td>{{ $lote->producto->laboratorio->nombre }}</td>
                                     <td>{{ $lote->numero_lote }}</td>

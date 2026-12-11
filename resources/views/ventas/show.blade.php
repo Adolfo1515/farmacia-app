@@ -101,6 +101,9 @@
                                 <th class="text-end">Cantidad</th>
                                 <th class="text-end">Precio</th>
                                 <th class="text-end">Subtotal</th>
+                                @if (auth()->user()->esAdmin())
+                                    <th style="width: 110px;"></th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
@@ -114,6 +117,14 @@
                                     <td class="text-end">{{ $detalle->cantidad }}</td>
                                     <td class="text-end">${{ number_format($detalle->precio_unitario, 0, ',', '.') }}</td>
                                     <td class="text-end">${{ number_format($detalle->subtotal, 0, ',', '.') }}</td>
+                                    @if (auth()->user()->esAdmin())
+                                        <td class="text-end">
+                                            <a href="{{ route('kardex.index', ['producto_id' => $detalle->producto_id]) }}"
+                                                class="btn btn-sm btn-light-secondary" title="Ver kardex del medicamento">
+                                                <i class="bi bi-list-columns-reverse"></i> Ver kardex
+                                            </a>
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         </tbody>
@@ -121,14 +132,23 @@
                             <tr>
                                 <td colspan="7" class="text-end">Neto</td>
                                 <td class="text-end">${{ number_format($venta->neto, 0, ',', '.') }}</td>
+                                @if (auth()->user()->esAdmin())
+                                    <td></td>
+                                @endif
                             </tr>
                             <tr>
                                 <td colspan="7" class="text-end">IVA (19%)</td>
                                 <td class="text-end">${{ number_format($venta->iva, 0, ',', '.') }}</td>
+                                @if (auth()->user()->esAdmin())
+                                    <td></td>
+                                @endif
                             </tr>
                             <tr>
                                 <td colspan="7" class="text-end fw-bold">Total</td>
                                 <td class="text-end fw-bold">${{ number_format($venta->total, 0, ',', '.') }}</td>
+                                @if (auth()->user()->esAdmin())
+                                    <td></td>
+                                @endif
                             </tr>
                         </tfoot>
                     </table>
